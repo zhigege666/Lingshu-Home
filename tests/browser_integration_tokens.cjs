@@ -163,6 +163,21 @@ async function main() {
     const form = dialog('创建访问令牌', 'Create access token');
     await label('令牌名称', 'Token name', form).fill(prefix + ' initial');
     await choose(label('权限范围', 'Permission scope', form), l('自定义权限', 'Selected permissions'));
+    const attestation = actionCatalog.items.find(action => action.id === 'documents:attest');
+    assert(attestation?.explicitOnly, 'Owner must explicitly opt into run attestation');
+    const dedicated = form.getByRole('checkbox', { name: attestation.label, exact: true });
+    assert.equal(await dedicated.isChecked(), false, 'New tokens must not attest by default');
+    await dedicated.check();
+    assert.match(await form.locator('#agentos-attest-help').innerText(), /AgentOS/);
+    for (const action of actionCatalog.items) {
+      const control = form.getByRole('checkbox', { name: action.label, exact: true });
+      assert.equal(await control.isChecked(), ['documents:attest', 'documents:read', 'documents:propose'].includes(action.id), action.id);
+      assert.equal(await control.isDisabled(), action.id !== 'documents:attest', action.id);
+    }
+    await choose(label('权限范围', 'Permission scope', form), l('全部权限', 'All permissions'));
+    assert.equal(await dedicated.count(), 0, 'All permissions must not expose the dedicated checkbox');
+    await choose(label('权限范围', 'Permission scope', form), l('自定义权限', 'Selected permissions'));
+    assert.equal(await dedicated.isChecked(), false, 'Returning to selected permissions requires an explicit opt-in');
     await setActions(form, ['navigation:read']);
     secretVisible = true; // Also suppress failure screenshots until explicitly closed.
     const created = await mutation(() => button('创建令牌', 'Create token', form).click(), '/integrations/tokens', 'POST', 201);
@@ -202,7 +217,8 @@ async function main() {
     await saveEditor(editor);
     assert.equal(credential.expiresAt, null);
     assert.equal(credential.permissionMode, 'all');
-    assert(actionCatalog.items.every(action => credential.actions.includes(action.id)), 'All mode must expand the current permitted business actions');
+    assert.deepEqual([...credential.actions].sort(), actionCatalog.items.filter(action => !action.explicitOnly).map(action => action.id).sort(),
+      'All permissions must include exactly the standard actions and exclude run attestation');
     const persisted = await readCredential();
     assert.equal(persisted.expiresAt, null); assert.equal(persisted.permissionMode, 'all');
     await pat(workPath + '/board');

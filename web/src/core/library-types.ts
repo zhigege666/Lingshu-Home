@@ -14,7 +14,15 @@ export type LibraryDocument = {
   readOnly: boolean; unavailableReason?: string; published: boolean; hasUnpublishedChanges: boolean; tags: string[];
   linkedBookmarkIds: string[];
 }
-export type DocumentDetail = LibraryDocument & { content?: string; canRestore?: boolean; links: { id: string; title: string; url: string }[] }
+export type MemoryMetadata = { evidenceDocumentId?: string; evidenceRevision?: string; reviewOn?: string }
+export type ProjectMemoryEntry = MemoryMetadata & {
+  id: string; kind: 'decision' | 'fact' | 'question'; title: string; content: string; source: string; state: 'active' | 'retired'
+}
+export type MemoryCheck = { issues: string[]; documentTitle?: string }
+export type ProjectMemory = {
+  projectId: string; projectName?: string; entries: ProjectMemoryEntry[]; checks?: Record<string, MemoryCheck>
+}
+export type DocumentDetail = LibraryDocument & { content?: string; projectMemory?: ProjectMemory; canRestore?: boolean; links: { id: string; title: string; url: string }[] }
 export type DocumentPage = { items: LibraryDocument[]; total: number; limit: number; offset: number }
 export type LibraryBookmark = NavLink & { contextMarkdown?: string }
 export type LibraryItem = { kind: 'document'; document: LibraryDocument } | { kind: 'bookmark'; bookmark: LibraryBookmark }

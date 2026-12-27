@@ -12,6 +12,9 @@ func TestDocumentMCPDestinations(t *testing.T) {
 	caller := integrationBrowser(t, f.server.URL)
 	writer, _ := owner.token(f.shared, "", "documents:read", "documents:write")
 	reader, _ := owner.token(f.shared, "", "documents:read")
+	proposer, _ := owner.token(f.shared, "", "documents:read", "documents:propose")
+	attester, _ := owner.token(f.shared, "", "documents:read", "documents:propose", "documents:attest")
+	all := owner.object("POST", "/api/v1/integrations/tokens", map[string]any{"name": "All standard permissions", "spaceId": f.shared, "permissionMode": "all", "expiresAt": nil}, 201, "")["token"].(string)
 	navOnly, _ := owner.token(f.shared, "", "navigation:read")
 	f.source(t, f.personal, "private", true, nil)
 	readOnly := f.source(t, f.shared, "archive", true, nil)
@@ -25,21 +28,30 @@ func TestDocumentMCPDestinations(t *testing.T) {
 	caller.tool(navOnly, "document_sources_list", map[string]any{}, "forbidden")
 	caller.tool(writer, "document_sources_list", map[string]any{"spaceId": f.personal}, "not_found")
 	for _, tc := range []struct {
-		token string
-		write bool
-	}{{writer, true}, {reader, false}} {
+		token   string
+		write   bool
+		propose bool
+		attest  bool
+	}{
+		{writer, true, false, false},
+		{reader, false, false, false},
+		{proposer, false, true, false},
+		{attester, false, true, true},
+		{all, true, true, false},
+	} {
 		dirs := caller.tool(tc.token, "document_sources_list", map[string]any{}, "")["items"].([]any)
 		if len(dirs) != 2 {
 			t.Fatalf("expected two active shared directories, got %d", len(dirs))
 		}
 		for _, raw := range dirs {
 			d := integrationObject(t, raw)
-			if len(d) != 7 || d["path"] != nil || d["defaultWrite"] != false || d["defaultFolder"] != "" || d["status"] != "ready" {
+			if len(d) != 9 || d["path"] != nil || d["defaultWrite"] != false || d["defaultFolder"] != "" || d["status"] != "ready" {
 				t.Fatalf("unexpected destination projection: %v", d)
 			}
 			wantReadOnly := d["id"] == readOnly["id"]
-			if !wantReadOnly && d["id"] != notes["id"] || d["readOnly"] != wantReadOnly || d["canWrite"] != (tc.write && !wantReadOnly) {
-				t.Fatalf("wrong destination or write permission: %v", d)
+			if !wantReadOnly && d["id"] != notes["id"] || d["readOnly"] != wantReadOnly || d["canWrite"] != (tc.write && !wantReadOnly) ||
+				d["canPropose"] != (tc.propose && !wantReadOnly) || d["canAttest"] != (tc.attest && !wantReadOnly) {
+				t.Fatalf("目录或写入、提议、证明权限不符，得到 %v", d)
 			}
 		}
 	}
@@ -48,6 +60,8 @@ func TestDocumentMCPDestinations(t *testing.T) {
 	caller.tool(writer, "documents_create", args, "document_source_read_only")
 	input["sourceId"] = notes["id"]
 	caller.tool(reader, "documents_create", args, "forbidden")
+	caller.tool(proposer, "documents_create", args, "forbidden")
+	caller.tool(attester, "documents_create", args, "forbidden")
 	created := caller.tool(writer, "documents_create", args, "")
 	if created["sourceId"] != notes["id"] || created["content"] != "" {
 		t.Fatal("discovered empty destination could not accept an empty note")

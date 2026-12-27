@@ -212,17 +212,39 @@ func TestIntegrationTokenCatalogAllModeAndScope(t *testing.T) {
 			if !reflect.DeepEqual(catalog["defaultActions"], []any{"navigation:read", "pages:read"}) || len(catalog["items"].([]any)) != len(integrationActions) {
 				t.Fatal("metadata drifted from accepted actions or safe defaults")
 			}
+			isWriteAction := func(id string) bool {
+				return strings.HasSuffix(id, ":write") || id == "work:execute" || id == "documents:propose" || id == "documents:attest"
+			}
+			hasPropose, hasAttest := false, false
 			for _, item := range catalog["items"].([]any) {
 				definition := integrationObject(t, item)
-				if definition["requires"] == nil || definition["label"] == "" || definition["write"] != (strings.HasSuffix(definition["id"].(string), ":write") || definition["id"] == "work:execute") {
-					t.Fatal("action metadata incomplete")
+				id := definition["id"].(string)
+				if definition["requires"] == nil || definition["label"] == "" || definition["write"] != isWriteAction(id) {
+					t.Fatalf("action metadata incomplete: %s", id)
 				}
-				if definition["id"] == "documents:write" && !reflect.DeepEqual(definition["requires"], []any{"documents:read"}) {
-					t.Fatal("document dependency missing")
+				if (id == "documents:write" || id == "documents:propose") && !reflect.DeepEqual(definition["requires"], []any{"documents:read"}) {
+					t.Fatalf("%s 应仅依赖 documents:read", id)
 				}
-				if definition["id"] == "work:execute" && !reflect.DeepEqual(definition["requires"], []any{"work:read", "work:write"}) {
+				if id == "documents:propose" {
+					hasPropose = true
+					if definition["sourceScoped"] != false {
+						t.Fatal("外部数据源令牌不能获得记忆提议权限")
+					}
+				}
+				if id == "documents:attest" {
+					hasAttest = true
+					if definition["explicitOnly"] != true || definition["sourceScoped"] != false || !reflect.DeepEqual(definition["requires"], []any{"documents:read", "documents:propose"}) {
+						t.Fatal("运行回执证明必须由 Owner 显式授权，只依赖读取和提议")
+					}
+				} else if _, exists := definition["explicitOnly"]; exists {
+					t.Fatalf("常规操作 %s 不应标记为专用权限", id)
+				}
+				if id == "work:execute" && !reflect.DeepEqual(definition["requires"], []any{"work:read", "work:write"}) {
 					t.Fatal("execution dependencies missing")
 				}
+			}
+			if !hasPropose || !hasAttest {
+				t.Fatal("Owner 授权清单缺少项目记忆的提议或证明权限")
 			}
 			if _, err := f.app.store.DB.Exec("UPDATE settings SET language='en' WHERE id=1"); err != nil {
 				t.Fatal(err)
@@ -236,9 +258,24 @@ func TestIntegrationTokenCatalogAllModeAndScope(t *testing.T) {
 			created := f.owner.object("POST", "/api/v1/integrations/tokens", map[string]any{"name": "All current and future business actions", "spaceId": f.space, "permissionMode": "all", "expiresAt": nil}, 201, "")
 			all := created["token"].(string)
 			credential := integrationObject(t, created["credential"])
-			if credential["expiresAt"] != nil || credential["permissionMode"] != "all" || len(credential["actions"].([]any)) != len(integrationActions) {
-				t.Fatal("explicit all/permanent mode was not represented")
+			checkAll := func(value map[string]any) {
+				t.Helper()
+				if value["expiresAt"] != nil || value["permissionMode"] != "all" {
+					t.Fatal("explicit all/permanent mode was not represented")
+				}
+				seen := map[string]bool{}
+				for _, raw := range value["actions"].([]any) {
+					action := raw.(string)
+					if !integrationActions[action] || action == "documents:attest" || seen[action] {
+						t.Fatalf("全部权限包含不允许或重复的操作 %s", action)
+					}
+					seen[action] = true
+				}
+				if len(seen) != len(integrationActions)-1 {
+					t.Fatal("全部权限必须涵盖除运行回执证明以外的所有常规操作")
+				}
 			}
+			checkAll(credential)
 			id := credential["id"].(string)
 			path := "/api/v1/integrations/tokens/" + id
 			f.agent.tool(all, "work_items_create", map[string]any{"input": map[string]any{"requestId": newID(), "title": "All mode write"}}, "")
@@ -249,12 +286,32 @@ func TestIntegrationTokenCatalogAllModeAndScope(t *testing.T) {
 			credential = f.owner.object("PATCH", path, map[string]any{"expectedRevision": credential["revision"], "permissionMode": "selected", "actions": []string{"navigation:read"}}, 200, "")
 			f.agent.tool(all, "work_board_get", map[string]any{}, "forbidden")
 			credential = f.owner.object("PATCH", path, map[string]any{"expectedRevision": credential["revision"], "permissionMode": "all"}, 200, "")
+			checkAll(credential)
 			f.agent.tool(all, "work_board_get", map[string]any{}, "")
 			member := integrationTokenTestMember(t, f)
+			memberActions := member.object("GET", "/api/v1/integrations/token-actions", nil, 200, "")["items"].([]any)
+			if len(memberActions) != len(integrationActions)-1 {
+				t.Fatal("成员的权限清单只能去掉运行回执证明")
+			}
+			for _, raw := range memberActions {
+				if integrationObject(t, raw)["id"] == "documents:attest" {
+					t.Fatal("非 Owner 不应看见运行回执证明")
+				}
+			}
+			// 使用成员可编辑的个人空间，排除共享空间只读造成的拒绝。
+			personal := integrationSpace(t, member.boot(), "personal")
+			attest := []string{"documents:read", "documents:propose", "documents:attest"}
+			member.call("POST", "/api/v1/integrations/tokens", map[string]any{"name": "Member attestation", "spaceId": personal, "actions": attest, "expiresAt": nil}, 403, "")
+			_, memberID := member.token(personal, "", "documents:read", "documents:propose")
+			memberToken := integrationTokenTestCredential(t, member, memberID)
+			member.call("PATCH", "/api/v1/integrations/tokens/"+memberID, map[string]any{"expectedRevision": memberToken["revision"], "actions": attest}, 403, "")
+			if !reflect.DeepEqual(memberToken, integrationTokenTestCredential(t, member, memberID)) {
+				t.Fatal("拒绝升级后应保留成员原有权限")
+			}
 			memberCreated := member.object("POST", "/api/v1/integrations/tokens", map[string]any{"name": "Read-only account all", "spaceId": f.space, "permissionMode": "all", "expiresAt": nil}, 201, "")
 			readOnlyAll := memberCreated["token"].(string)
 			for _, action := range integrationObject(t, memberCreated["credential"])["actions"].([]any) {
-				if strings.HasSuffix(action.(string), ":write") || action == "work:execute" {
+				if isWriteAction(action.(string)) {
 					t.Fatal("all mode exceeded account space permissions")
 				}
 			}
@@ -303,7 +360,15 @@ func TestIntegrationTokenCreateAndEditShareValidation(t *testing.T) {
 			f := newIntegrationTokenFixture(t, provider)
 			_, id := f.owner.token(f.space, "", "navigation:read")
 			credential := integrationTokenTestCredential(t, f.owner, id)
-			for _, actions := range [][]string{{"documents:write"}, {"work:execute"}, {"work:read", "work:execute"}, {"work:write", "work:execute"}, {"unknown:read"}, {"navigation:read", "navigation:read"}, {}} {
+			for _, actions := range [][]string{
+				{"documents:write"}, {"documents:propose"}, {"documents:attest"},
+				{"documents:read", "documents:attest"}, {"documents:propose", "documents:attest"},
+				{"documents:read", "documents:write", "documents:attest"},
+				{"documents:read", "documents:propose", "documents:attest", "documents:write"},
+				{"documents:read", "documents:propose", "documents:attest", "navigation:read"},
+				{"work:execute"}, {"work:read", "work:execute"}, {"work:write", "work:execute"},
+				{"unknown:read"}, {"navigation:read", "navigation:read"}, {},
+			} {
 				f.owner.call("POST", "/api/v1/integrations/tokens", map[string]any{"name": "Invalid selection", "spaceId": f.space, "actions": actions, "expiresAt": nil}, 400, "")
 				f.owner.call("PATCH", "/api/v1/integrations/tokens/"+id, map[string]any{"expectedRevision": credential["revision"], "actions": actions}, 400, "")
 			}

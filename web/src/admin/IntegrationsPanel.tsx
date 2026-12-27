@@ -1,3 +1,4 @@
+import { copyText as copy } from '../core/copy-text'
 import { t, getLocale } from '../core/i18n'
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Copy, KeyRound, Pencil, Plus, RefreshCw, Server, Trash2 } from 'lucide-react'
@@ -21,7 +22,7 @@ import './integration-tokens.css'
 const CalendarImportDialog = lazy(() => import('./CalendarImportDialog'))
 export type SourceInfo={id:string;spaceId:string;name:string;kind:string;schemaId:string;schemaVersion:number;datasetId:string;connection:Record<string,string>;sync:Record<string,unknown>;revision:string;enabled:boolean;configRevision:string;nextSyncAt:string|null;credentialConfigured:boolean;createdAt:string;updatedAt:string;lastSuccessAt:string|null;lastError:{code:string;message:string;at?:string}|null}
 type Credential={id:string;revision:string;name:string;spaceId:string;sourceId:string|null;permissionMode:'selected'|'all';actions:string[];expiresAt:string|null;createdAt:string;revokedAt:string|null;status:'active'|'expired'|'revoked'|'invalidated'}
-type TokenAction={id:string;label:string;requires:string[];sourceScoped:boolean;write:boolean}
+type TokenAction={id:string;label:string;requires:string[];sourceScoped:boolean;write:boolean;explicitOnly?:boolean}
 type TokenActionCatalog={items:TokenAction[];defaultActions:string[]}
 type TokenForm={name:string;sourceId:string;days:string;permissionMode:'selected'|'all';actions:string[]}
 type TokenPatch={expectedRevision?:string;name?:string;actions?:string[];permissionMode?:'selected'|'all';expiresAt?:string|null}
@@ -40,27 +41,11 @@ function toggleTokenAction(selected:string[],id:string,checked:boolean,available
   return [...next]
 }
 function defaultTokenActions(catalog:TokenActionCatalog,sourceId:string,canEdit:boolean){
-  const available=availableTokenActions(catalog,sourceId,canEdit),ids=new Set(available.map(action=>action.id))
+  const available=availableTokenActions(catalog,sourceId,canEdit).filter(action=>!action.explicitOnly),ids=new Set(available.map(action=>action.id))
   const defaults=catalog.defaultActions.filter(id=>ids.has(id))
   return (defaults.length?defaults:sourceId?available.filter(action=>!action.write).map(action=>action.id):[]).reduce((selected,id)=>toggleTokenAction(selected,id,true,available),[] as string[])
 }
 function time(value:string|null){return value?new Date(value).toLocaleString(getLocale(),{hour12:false}):t("尚未采集", "Not collected yet")}
-async function copy(value: string) {
-  if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(value); return }
-  const previousFocus = document.activeElement
-  const input = document.createElement('textarea')
-  input.value = value; input.readOnly = true; input.tabIndex = -1
-  input.setAttribute('aria-hidden', 'true')
-  Object.assign(input.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', opacity: '0', pointerEvents: 'none' })
-  document.body.append(input)
-  try {
-    input.select()
-    if (!document.execCommand('copy')) throw new Error(t('无法自动复制，请选中文字后手动复制。', 'Unable to copy automatically. Select the text and copy it manually.'))
-  } finally {
-    input.remove()
-    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true })
-  }
-}
 function TokenEditor({credential,catalog,bootstrap,dashboard,sources,onClose,onCreated,onSaved,onListRead,onBusyChange}:{credential:Credential|null;catalog:TokenActionCatalog;bootstrap:Bootstrap;dashboard:Dashboard;sources:SourceInfo[];onClose:()=>void;onCreated:(value:{token:string;credential:Credential})=>void;onSaved:(value:Credential)=>void;onListRead:(value:Credential[])=>void;onBusyChange:(busy:boolean)=>void}){
   const spaceId=credential?.spaceId||dashboard.space.id,boundSpace=bootstrap.spaces.find(space=>space.id===spaceId)||(dashboard.space.id===spaceId?dashboard.space:null)
   const canEditSpace=!!boundSpace?.canEdit
@@ -70,7 +55,15 @@ function TokenEditor({credential,catalog,bootstrap,dashboard,sources,onClose,onC
   const initial=useRef(draftFor(credential)),running=useRef(false),alive=useRef(true),submitted=useRef<TokenPatch|null>(null),busyChange=useRef(onBusyChange)
   busyChange.current=onBusyChange
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;busyChange.current(false)}},[])
-  const allowed=availableTokenActions(catalog,form.sourceId,canEditSpace),allowedIds=new Set(allowed.map(action=>action.id))
+  const allowed=availableTokenActions(catalog,form.sourceId,canEditSpace).filter(action=>!action.explicitOnly||bootstrap.user?.role==='Owner')
+  const allowedIds=new Set(allowed.map(action=>action.id))
+  const attest=allowed.find(action=>action.id==='documents:attest'&&action.explicitOnly)
+  const dedicated=!!attest&&form.actions.includes(attest.id)
+  // 专用令牌只能带证明权限及其依赖。切换到全部权限后，切回自定义也需要重新勾选证明。
+  function changePermissionMode(permissionMode:string){
+    const actions=permissionMode==='all'&&attest?form.actions.filter(id=>id!==attest.id):form.actions
+    setForm({...form,permissionMode:permissionMode as TokenForm['permissionMode'],actions})
+  }
   const editable=!!boundSpace&&(!baseline||editableToken(baseline))
   const original=baseline?draftFor(baseline):initial.current
   const dirty=form.name.trim()!==original.name||form.sourceId!==original.sourceId||form.days!==original.days||form.permissionMode!==original.permissionMode||(form.permissionMode==='selected'&&!sameActions(form.actions,original.actions))
@@ -109,7 +102,7 @@ function TokenEditor({credential,catalog,bootstrap,dashboard,sources,onClose,onC
     if(running.current||!editable||conflict||uncertain)return
     const name=form.name.trim()
     if(!name||[...name].length>80){setError(t('请填写不超过 80 个字符的令牌名称。','Enter a token name of at most 80 characters.'));return}
-    if(form.permissionMode==='selected'&&(!form.actions.length||form.actions.some(id=>!allowedIds.has(id))||allowed.some(action=>form.actions.includes(action.id)&&action.requires.some(id=>!form.actions.includes(id))))){setError(t('请选择当前授权范围内的操作，并包含所需的关联权限。','Select actions available within this scope, including their required permissions.'));return}
+    if(form.permissionMode==='selected'&&(!form.actions.length||(attest&&dedicated&&!sameActions(form.actions,[...attest.requires,attest.id]))||form.actions.some(id=>!allowedIds.has(id))||allowed.some(action=>form.actions.includes(action.id)&&action.requires.some(id=>!form.actions.includes(id))))){setError(t('请选择当前授权范围内的操作，并包含所需的关联权限。','Select actions available within this scope, including their required permissions.'));return}
     if(expired&&form.days==='keep'){setError(t('该令牌已到期，请明确选择新的有效期。','This token has expired. Choose a new validity period.'));return}
     const change:TokenPatch={}
     if(!baseline||name!==baseline.name)change.name=name
@@ -138,8 +131,22 @@ function TokenEditor({credential,catalog,bootstrap,dashboard,sources,onClose,onC
         <Field label={t('令牌名称','Token name')}><Input name="tokenName" required autoFocus maxLength={80} value={form.name} onChange={event=>setForm({...form,name:event.target.value})}/></Field>
         <div className="admin-form-row equal"><Field label={t('授权范围','Scope')}>{baseline?<Input readOnly value={form.sourceId?t('仅 {name}','{name} only',{name:sourceName}):boundSpace?.name||spaceId}/>:<StyledSelect name="sourceId" value={form.sourceId} disabled={busy||!editable} onValueChange={sourceId=>setForm({...form,sourceId,actions:defaultTokenActions(catalog,sourceId,canEditSpace)})} options={[{value:'',label:t('当前空间','Current space')},...sources.filter(source=>source.kind==='external-push').map(source=>({value:source.id,label:t('仅 {name}','{name} only',{name:source.name})}))]}/>}</Field><Field label={t('有效期','Validity period')} hint={baseline?t('当前：{value}','Current: {value}',{value:tokenExpiry(baseline.expiresAt)}):undefined}><StyledSelect name="days" value={form.days} disabled={busy||!editable} onValueChange={days=>setForm({...form,days})} options={expiryOptions}/></Field></div>
         {expired&&<p className="admin-hint">{t('已到期，请选择新的有效期后保存。','Expired; choose a new validity period before saving.')}</p>}
-        <Field label={t('权限范围','Permission scope')}><StyledSelect name="permissionMode" value={form.permissionMode} disabled={busy||!editable} onValueChange={permissionMode=>setForm({...form,permissionMode:permissionMode as TokenForm['permissionMode']})} options={[{value:'selected',label:t('自定义权限','Selected permissions')},{value:'all',label:t('全部权限','All permissions')}]}/></Field>
-        {form.permissionMode==='all'?<p className="admin-token-all-note">{t('包含后续新增功能，限当前授权范围。','Includes future features, limited to the current authorized scope.')}</p>:<fieldset className="admin-permission-options"><legend>{t('允许的操作','Allowed actions')}</legend>{allowed.map(action=><label className="admin-check-line" key={action.id}><Checkbox checked={form.actions.includes(action.id)} disabled={busy||!editable} onCheckedChange={checked=>setForm(previous=>({...previous,actions:toggleTokenAction(previous.actions,action.id,!!checked,allowed)}))}/>{action.label}</label>)}{form.actions.filter(id=>!allowedIds.has(id)).map(id=><label className="admin-check-line admin-token-unavailable" key={id}><Checkbox checked disabled={busy||!editable} onCheckedChange={()=>setForm(previous=>({...previous,actions:toggleTokenAction(previous.actions,id,false,allowed)}))}/>{t('{name}（已不可用）','{name} (unavailable)',{name:catalog.items.find(action=>action.id===id)?.label||id})}</label>)}</fieldset>}
+        <Field label={t('权限范围','Permission scope')}><StyledSelect name="permissionMode" value={form.permissionMode} disabled={busy||!editable} onValueChange={changePermissionMode} options={[{value:'selected',label:t('自定义权限','Selected permissions')},{value:'all',label:t('全部权限','All permissions')}]}/></Field>
+        {form.permissionMode==='all'?<p className="admin-token-all-note">{t('包含授权范围内当前和后续新增的常规权限。','Includes current and future standard permissions in this scope.')}{attest&&t('运行回执证明须单独勾选。',' Run attestation requires a separate selection.')}</p>:<>
+          <fieldset className="admin-permission-options">
+            <legend>{t('允许的操作','Allowed actions')}</legend>
+            {allowed.filter(action=>!action.explicitOnly).map(action=><label className="admin-check-line" key={action.id}>
+              <Checkbox checked={form.actions.includes(action.id)} disabled={busy||!editable||dedicated} onCheckedChange={checked=>setForm(previous=>({...previous,actions:toggleTokenAction(previous.actions,action.id,!!checked,allowed)}))}/>{action.label}
+            </label>)}
+            {form.actions.filter(id=>!allowedIds.has(id)).map(id=><label className="admin-check-line admin-token-unavailable" key={id}><Checkbox checked disabled={busy||!editable} onCheckedChange={()=>setForm(previous=>({...previous,actions:toggleTokenAction(previous.actions,id,false,allowed)}))}/>{t('{name}（已不可用）','{name} (unavailable)',{name:catalog.items.find(action=>action.id===id)?.label||id})}</label>)}
+          </fieldset>
+          {attest&&<div className="admin-token-all-note">
+            <label className="admin-check-line">
+              <Checkbox aria-describedby="agentos-attest-help" checked={dedicated} disabled={busy||!editable} onCheckedChange={checked=>setForm(previous=>({...previous,actions:toggleTokenAction(checked?[]:previous.actions,attest.id,checked===true,allowed)}))}/>{attest.label}
+            </label>
+            <p id="agentos-attest-help">{t('核对通过的运行回执会自动写入项目记忆。勾选后只保留读取资料、提议和证明权限。请为可信的 AgentOS 服务单独签发令牌，切勿与普通 AI 共用。','Verified runs are saved to project memory automatically. Selecting this keeps only document read, proposal and attestation permissions. Issue a dedicated token for the trusted AgentOS service. Never share it with a general AI agent.')}</p>
+          </div>}
+        </>}
       </fieldset>
       <div className="admin-form-footer"><Button type="button" variant="outline" disabled={busy} onClick={close}>{t('取消','Cancel')}</Button><Button type="submit" disabled={busy||!editable||conflict||uncertain||!form.name.trim()||(baseline?!dirty:false)||(form.permissionMode==='selected'&&!form.actions.length)}>{busy?t('正在保存…','Saving…'):baseline?t('保存令牌','Save token'):t('创建令牌','Create token')}</Button></div>
     </form>

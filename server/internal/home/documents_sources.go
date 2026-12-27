@@ -92,6 +92,13 @@ func (a *App) registerDocumentRoutes() {
 	a.route("POST /api/v1/spaces/{spaceId}/document-sources/{id}/scan", true, a.rescanDocumentSource)
 	a.route("GET /api/v1/spaces/{spaceId}/documents", false, a.listDocuments)
 	a.route("POST /api/v1/spaces/{spaceId}/documents", true, a.createDocument)
+	a.route("POST /api/v1/spaces/{spaceId}/project-memory", true, a.saveProjectMemory)
+	a.route("GET /api/v1/spaces/{spaceId}/project-memory", false, a.listProjectMemoryCenter)
+	a.route("GET /api/v1/spaces/{spaceId}/project-memory/scopes", false, a.listProjectMemoryScopes)
+	a.route("GET /api/v1/spaces/{spaceId}/project-memory/links", false, a.listProjectMemoryLinks)
+	a.route("GET /api/v1/spaces/{spaceId}/project-memory/candidates", false, a.listProjectMemoryCandidates)
+	a.route("GET /api/v1/spaces/{spaceId}/project-memory/candidates/{id}", false, a.getProjectMemoryCandidate)
+	a.route("POST /api/v1/spaces/{spaceId}/project-memory/candidates/{id}/review", true, a.reviewProjectMemoryCandidate)
 	a.route("GET /api/v1/spaces/{spaceId}/documents/{id}", false, a.getDocument)
 	a.route("PUT /api/v1/spaces/{spaceId}/documents/{id}", true, a.updateDocument)
 	a.route("DELETE /api/v1/spaces/{spaceId}/documents/{id}", true, a.deleteDocument)
@@ -186,6 +193,8 @@ func (a *App) listDocumentDestinations(r *Request) (*Response, error) {
 		Name          string `json:"name"`
 		ReadOnly      bool   `json:"readOnly"`
 		CanWrite      bool   `json:"canWrite"`
+		CanPropose    bool   `json:"canPropose"`
+		CanAttest     bool   `json:"canAttest"`
 		DefaultWrite  bool   `json:"defaultWrite"`
 		DefaultFolder string `json:"defaultFolder"`
 		Status        string `json:"status"`
@@ -197,6 +206,8 @@ func (a *App) listDocumentDestinations(r *Request) (*Response, error) {
 			return nil, err
 		}
 		d.CanWrite = originalWritable(d.ReadOnly, d.Status) && r.AllowedActions["documents:write"]
+		d.CanPropose = originalWritable(d.ReadOnly, d.Status) && r.AllowedActions["documents:propose"]
+		d.CanAttest = d.CanPropose && r.canAttestProjectMemoryRun()
 		items = append(items, d)
 	}
 	if err := rows.Err(); err != nil {

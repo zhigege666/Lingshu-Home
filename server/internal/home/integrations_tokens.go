@@ -30,6 +30,8 @@ var integrationTokenActionSpecs = []integrationTokenActionSpec{
 	{ID: "sources:write", Chinese: "管理数据源", English: "Manage sources", Write: true},
 	{ID: "datasets:write", Chinese: "写入数据快照", English: "Write snapshots", SourceScoped: true, Write: true},
 	{ID: "documents:read", Chinese: "读取资料", English: "Read documents"},
+	{ID: "documents:propose", Chinese: "投递项目记忆候选", English: "Propose project memory", Requires: []string{"documents:read"}, Write: true},
+	{ID: "documents:attest", Chinese: "证明 AgentOS 运行回执（仅限受信服务）", English: "Attest AgentOS runs (trusted service only)", Requires: []string{"documents:read", "documents:propose"}, Write: true},
 	{ID: "documents:write", Chinese: "编辑资料", English: "Edit documents", Requires: []string{"documents:read"}, Write: true},
 	{ID: "work:read", Chinese: "读取事项", English: "Read work items"},
 	{ID: "work:write", Chinese: "管理事项", English: "Manage work items", Write: true},
@@ -61,11 +63,18 @@ func (a *App) listIntegrationTokenActions(r *Request) (*Response, error) {
 	items := []map[string]any{}
 	defaults := []string{}
 	for _, spec := range integrationTokenActionSpecs {
+		if spec.ID == "documents:attest" && r.User.Role != "Owner" {
+			continue
+		}
 		label := spec.Chinese
 		if r.Settings.Language == "en" {
 			label = spec.English
 		}
-		items = append(items, map[string]any{"id": spec.ID, "label": label, "requires": append([]string{}, spec.Requires...), "sourceScoped": spec.SourceScoped, "write": spec.Write})
+		item := map[string]any{"id": spec.ID, "label": label, "requires": append([]string{}, spec.Requires...), "sourceScoped": spec.SourceScoped, "write": spec.Write}
+		if spec.ID == "documents:attest" {
+			item["explicitOnly"] = true
+		}
+		items = append(items, item)
 		if spec.Default {
 			defaults = append(defaults, spec.ID)
 		}
@@ -76,7 +85,8 @@ func (a *App) listIntegrationTokenActions(r *Request) (*Response, error) {
 func integrationAllTokenActions(sourceScoped, canWrite bool) []string {
 	allowed := map[string]bool{}
 	for _, spec := range integrationTokenActionSpecs {
-		if (sourceScoped && !spec.SourceScoped) || (spec.Write && !canWrite) {
+		// 运行回执是受信服务的证明权限，不随「全部业务权限」自动授予已有或新建令牌。
+		if spec.ID == "documents:attest" || (sourceScoped && !spec.SourceScoped) || (spec.Write && !canWrite) {
 			continue
 		}
 		allowed[spec.ID] = true
@@ -142,6 +152,12 @@ func (a *App) validateIntegrationTokenPermissions(r *Request, spaceID string, so
 			return nil, invalid("unknown or duplicate token action")
 		}
 		seen[action] = true
+	}
+	if seen["documents:attest"] && r.User.Role != "Owner" {
+		return nil, forbidden()
+	}
+	if seen["documents:attest"] && len(seen) != 3 {
+		return nil, invalid("A dedicated AgentOS token must select exactly documents:read, documents:propose and documents:attest.")
 	}
 	write := false
 	for _, spec := range integrationTokenActionSpecs {

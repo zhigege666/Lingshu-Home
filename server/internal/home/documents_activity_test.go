@@ -44,6 +44,13 @@ func activitySummaryWant(t *testing.T, data map[string]any, documents, days int)
 func TestDocumentActivitySQLite(t *testing.T) { testDocumentActivity(t, false) }
 
 func TestDocumentActivityPostgres(t *testing.T) {
+	isolateDocumentPostgres(t)
+	testDocumentActivity(t, true)
+}
+
+// 文档库的主测试使用默认模式，活动和记忆测试只操作各自的临时模式。
+func isolateDocumentPostgres(t *testing.T) {
+	t.Helper()
 	dsn := os.Getenv("LINGSHU_TEST_DOCUMENT_POSTGRES_URL")
 	if dsn == "" {
 		t.Skip("requires isolated LINGSHU_TEST_DOCUMENT_POSTGRES_URL")
@@ -56,7 +63,7 @@ func TestDocumentActivityPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	schema := "document_activity_" + integrationID()
+	schema := "document_test_" + integrationID()
 	if _, err = admin.Exec("CREATE SCHEMA " + schema); err != nil {
 		admin.Close()
 		t.Fatal(err)
@@ -71,9 +78,6 @@ func TestDocumentActivityPostgres(t *testing.T) {
 	query.Set("search_path", schema)
 	u.RawQuery = query.Encode()
 	t.Setenv("LINGSHU_TEST_DOCUMENT_POSTGRES_URL", u.String())
-	// The original library suite owns the database's application schema.
-	// This suite opens and removes only its own randomly named schema.
-	testDocumentActivity(t, true)
 }
 
 func testDocumentActivity(t *testing.T, postgres bool) {

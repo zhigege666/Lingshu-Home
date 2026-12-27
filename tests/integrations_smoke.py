@@ -186,6 +186,16 @@ def run(base):
             "Setup changed the fixture's fixed language.")
     shared, personal = space(boot, "shared"), space(boot, "personal")
     actions = ["navigation:read", "navigation:write", "sources:read", "sources:write", "datasets:write", "pages:read", "pages:write"]
+    catalog = owner.api("GET", "/integrations/token-actions")
+    explicit = [item for item in catalog["items"] if item.get("explicitOnly")]
+    require(len(explicit) == 1 and explicit[0]["id"] == "documents:attest"
+            and set(explicit[0]["requires"]) == {"documents:read", "documents:propose"}
+            and "documents:attest" not in catalog["defaultActions"],
+            "Only the dedicated AgentOS attestation grant must require explicit selection.")
+    owner.api("POST", "/integrations/tokens", {
+        "name": "Invalid mixed attestation", "spaceId": shared, "permissionMode": "selected",
+        "actions": ["documents:read", "documents:propose", "documents:attest", "documents:write"], "expiresAt": None,
+    }, expected=400)
     full = mint(owner, shared, actions)["token"]
     readonly = mint(owner, shared, ["navigation:read"])["token"]
     tokens = owner.api("GET", "/integrations/tokens")
@@ -199,7 +209,7 @@ def run(base):
     registered_tools = anon.mcp(full, "tools/list")["result"]["tools"]
     tools = {tool["name"] for tool in registered_tools}
     expected_tools = {
-        "space_current", "document_sources_list",
+        "space_current", "document_sources_list", "project_memory_list", "project_memory_save", "project_memory_propose",
         "navigation_get", "navigation_batch_edit", "navigation_click_stats",
         "bookmarks_list", "bookmarks_get", "bookmarks_create", "bookmarks_update", "bookmarks_context_update", "bookmarks_delete",
         "categories_list", "categories_get", "categories_create", "categories_update", "categories_delete",
@@ -214,8 +224,15 @@ def run(base):
         "work_schedules_preview", "work_schedules_generate", "work_schedules_occurrences",
             "work_labels_list", "work_labels_create", "work_labels_update", "work_versions_list", "work_versions_create", "work_versions_update", "work_assignees_list", "work_relations_get", "work_relations_update", "work_views_list", "work_views_create", "work_views_update", "work_views_delete", "work_calendar_get", "work_stats_get", "work_notifications_settings_get", "work_notifications_settings_update", "work_notifications_list", "work_notifications_read", "work_notifications_summary", "work_automation_settings_get", "work_automation_settings_update", "work_automation_rules_list", "work_automation_rules_get", "work_automation_rules_create", "work_automation_rules_update", "work_automation_events_list", "work_automation_events_get", "work_automation_events_publish", "work_automation_events_retry", "work_executors_list", "work_executors_get", "work_executors_create", "work_executors_update", "work_executions_list", "work_executions_get", "work_executions_start", "work_executions_reconcile", "work_executions_resolve",
     }
-    require(len(registered_tools) == len(tools) == 62 and tools == expected_tools,
-            "MCP tool catalog must contain exactly the 62 unique contracted names.")
+    require(len(registered_tools) == len(tools) == len(expected_tools) and tools == expected_tools,
+            "MCP tool catalog must contain exactly the unique contracted names.")
+    proposal = next(tool for tool in registered_tools if tool["name"] == "project_memory_propose")
+    proposal_input = proposal["inputSchema"]["properties"]["input"]
+    variants = proposal_input["oneOf"]
+    require(set(proposal_input["required"]) == {"sourceId", "projectId", "requestId"}
+            and len(variants) == 2 and {frozenset(variant["required"]) for variant in variants}
+            == {frozenset({"kind", "title", "content", "source"}), frozenset({"runReceipt"})},
+            "The proposal tool must distinguish a text proposal from a trusted run receipt.")
     require(anon.tool(full, "space_current", {})["spaceId"] == shared, "MCP returned the wrong token space.")
     anon.tool(readonly, "dashboard_get", {"spaceId": shared}, error="forbidden")
     category = anon.tool(full, "categories_create", {"input": {"name": "Local fixture", "icon": "lucide:folder"}})

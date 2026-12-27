@@ -264,7 +264,7 @@ func TestIntegrationHTTPMCPAndTraffic(t *testing.T) {
 			tools, _ := anonymous.mcp(full, "tools/list", map[string]any{}, 200)
 			expectedTools := map[string]bool{}
 			for _, name := range []string{
-				"space_current", "document_sources_list",
+				"space_current", "document_sources_list", "project_memory_list", "project_memory_save", "project_memory_propose",
 				"navigation_get", "navigation_batch_edit", "navigation_click_stats",
 				"bookmarks_list", "bookmarks_get", "bookmarks_create", "bookmarks_update", "bookmarks_context_update", "bookmarks_delete",
 				"categories_list", "categories_get", "categories_create", "categories_update", "categories_delete",

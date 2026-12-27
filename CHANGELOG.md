@@ -4,6 +4,12 @@ Changes describe user-visible behavior, deployment, interfaces, and maintenance.
 
 ## [Unreleased]
 
+### Project memory in Library
+
+- **① User experience.** Choose a document source and project in Memory center or AI memory inbox. The pending count follows the selection. Home keeps same-named projects in different sources separate. Explicitly bind multiple working folders to share a project. Entries appear once under Active, Needs review or Retired. Follow evidence links in either direction and copy references or an AgentOS binding. Publishing still freezes a separate snapshot.
+- **② Developer experience.** Add browser-only scope, project, reference and inbox queries with exact source and project filters. Review checks the previewed document ID and revision. Recover a written entry after an index failure without adding it twice. [SQLite and PostgreSQL migration 024](docs/STORAGE.md#project-memory-migration-024) stores proposals and outcomes. Keep matching backups of the database and mounted originals.
+- **③ AI Agent experience.** Add `project_memory_list`, `project_memory_propose` and `project_memory_save` for a total of 104 tools, including 67 work tools. Refresh gateway discovery. [Give Codex only read and proposal access](docs/DOCUMENT_LIBRARY.md#connect-codex-through-gate). Home automatically saves exact facts and explicit decisions from simple same-source Markdown, ignores duplicates and leaves exceptions for review. Reads omit entries needing review by default. Direct writes retain their own permission. Only a dedicated Owner-issued service token can attest that a model replied. Attestation does not verify the reply’s contents.
+
 ### Compact work cards and centered editing
 
 - **① User experience:** place the short item ID before the title in board cards, list rows and calendar agendas, removing its separate metadata line. Omit repeated project badges inside a single-project board. Open item, recurring-item, status and automation/execution details in centered dialogs at every desktop size; preserve the board width and scroll position. Item dialogs keep the heading and actions visible, separate content from properties, support maximize/restore, and offer Save and Save and close with `Ctrl/⌘+S` and `Ctrl/⌘+Enter`.

@@ -224,7 +224,7 @@ func (a *App) route(pattern string, write bool, handler handlerFunc) {
 		// Filesystem work is serialized separately from navigation/database work.
 		// Take this first: no request may hold the global gate while waiting for
 		// an ongoing file operation which will later need a short DB commit.
-		if write && (strings.Contains(h.URL.Path, "/documents") || strings.Contains(h.URL.Path, "/document-sources")) {
+		if write && (strings.Contains(h.URL.Path, "/documents") || strings.Contains(h.URL.Path, "/document-sources") || strings.Contains(pattern, "/project-memory")) {
 			select {
 			case a.documentGate <- struct{}{}:
 				defer func() { <-a.documentGate }()

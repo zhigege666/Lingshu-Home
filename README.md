@@ -12,6 +12,10 @@ The jade folded-house logo is shared throughout the Web interface. [Brand assets
 
 ## Development changes (Unreleased)
 
+**[Project memory](docs/DOCUMENT_LIBRARY.md#project-memory).** In **Library → Memory center** or **AI memory inbox**, choose a document source, then a project. The space, source and project key identify one memory document. Multiple working folders can share it through an explicit [project binding](docs/DOCUMENT_LIBRARY.md#choose-a-project). Matching names across sources stay separate. Home automatically saves exact matches from simple Markdown originals, ignores duplicates and sends exceptions to **Pending**. Follow evidence links and check **Needs review** for changes or conflicts.
+
+**[Connect Codex](docs/DOCUMENT_LIBRARY.md#connect-codex-through-gate).** Use a dedicated Home token with only `documents:read` and `documents:propose`. Refresh Gate after updating Home and expose only `document_sources_list`, `project_memory_list` and `project_memory_propose` to that client. Keep direct write, all-permission and trusted-service tokens away from AI clients. The development catalog has 104 tools, including 67 work tools. Before upgrading, back up the database and mounted originals together. See [SQLite and PostgreSQL migration 024 and rollback](docs/STORAGE.md#project-memory-migration-024).
+
 - **① User experience.** Work IDs share the title line; project boards omit repeated project labels. Details open in centered dialogs with fixed actions, content and property columns, maximize/restore, and distinct Save and Save and close actions. Closing preserves drafts when needed and returns focus to the item.
 - **② Developer experience.** Item, recurring-item, status and automation/execution screens reuse the existing dialog layer at all desktop sizes. Focused browser regressions cover the four supported desktop sizes, keyboard behavior and uncertain/conflicting saves.
 - **③ AI Agent experience.** Short IDs, links, `requestId`, revision checks and claim protections retain their existing contracts. Action selectors and regression instructions describe the same editing flow used by people.
@@ -70,7 +74,7 @@ Use the webpage for normal configuration. Startup flags remain optional defaults
 
 The existing `space_current.contextVersion=1` contract is retained; collaboration reports its own version.
 
-Enable collaboration in **MCP and access tokens**. It defaults off and is independent of workflow guidance. Before the first webpage save, `LINGSHU_MCP_COLLABORATION_ENABLED` / `--mcp-collaboration-enabled` supplies the startup default. Enabling it requires adapted MCP/Bearer clients to supply session/claim context for item mutations. Turning it off prevents new sessions/claims while retaining unresolved-claim protection and cleanup. Existing credentials keep their grants; the current catalog has **101 tools, including 67 work tools**. Refresh Gate definitions when upgrading from an older Home version; pass Home session IDs inside tool arguments, not Gate routing `session_id`. Changing these webpage switches does not change tool schemas or require catalog publication. See the [collaboration contract](docs/WORK_COLLABORATION.md) and [0.2.4 changelog](CHANGELOG.md#024---2026-11-14).
+Enable collaboration in **MCP and access tokens**. It defaults off and is independent of workflow guidance. Before the first webpage save, `LINGSHU_MCP_COLLABORATION_ENABLED` / `--mcp-collaboration-enabled` supplies the startup default. Enabling it requires adapted MCP/Bearer clients to supply session/claim context for item mutations. Turning it off prevents new sessions/claims while retaining unresolved-claim protection and cleanup. Existing credentials keep their grants; the 0.3.2 catalog has **101 tools, including 67 work tools**. Refresh Gate definitions when upgrading from an older Home version; pass Home session IDs inside tool arguments, not Gate routing `session_id`. Changing these webpage switches does not change tool schemas or require catalog publication. See the [collaboration contract](docs/WORK_COLLABORATION.md) and [0.2.4 changelog](CHANGELOG.md#024---2026-11-14).
 
 ### Included from 0.2.3
 
@@ -94,7 +98,7 @@ See the [0.2.1 changelog](CHANGELOG.md#021---2026-11-13), [work board guide](doc
 
 ### Included from 0.2.0
 
-Dynamic workflow states retain stable IDs, semantic types, descriptions, ordering and a default; removing an occupied state atomically moves its active and archived items to the selected destination. Access tokens remain editable without replacing their secret, support **Never expires** and **All permissions** (including future supported actions within existing space/source and account limits), and can be deleted after revocation. Existing tokens keep their selected permissions and expiry.
+Dynamic workflow states retain stable IDs, semantic types, descriptions, ordering and a default; removing an occupied state atomically moves its active and archived items to the selected destination. Access tokens remain editable without replacing their secret, support **Never expires** and **All permissions** (including future business actions within existing space/source and account limits, excluding explicit service attestation), and can be deleted after revocation. Existing tokens keep their selected permissions and expiry.
 
 The 0.2.0 catalog originally included 46 tools and twelve work tools; the current catalog adds the collaboration tools, and navigation's **View all** continues to occupy one card slot beside bookmark previews. Version 0.2.0 introduced migrations **014–015** for dynamic states and token management; these remain part of the upgrade chain. See the [0.2.0 changelog](CHANGELOG.md#020---2026-11-13) and [token guide](docs/INTEGRATIONS.md).
 

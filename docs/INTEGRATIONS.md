@@ -34,12 +34,14 @@ Personal access tokens are the intersection of an active account, one space, the
 | `pages:read` | Read saved page configuration |
 | `pages:write` | Save a page using its expected revision |
 | `documents:read` | Read authorized documents; directory discovery and activity queries additionally require working-document access |
+| `documents:propose` | Submit a suggestion for automatic checks. Requires `documents:read` and working-document access. Home can save a verified result. No direct editing or manual review permission is granted. |
+| `documents:attest` | Owner only, `explicitOnly:true`. Issue a dedicated space token with exactly `documents:read`, `documents:propose` and `documents:attest` for the trusted AgentOS service. Excluded from `all`. |
 | `documents:write` | Maintain authorized documents using the separate document contracts; writes also require `documents:read` |
 | `work:read` | Read internal work projects, item summaries/details, board columns and the status catalog in an editable space |
 | `work:write` | Create, edit, move, archive and restore internal work items/projects; maintain the space's status catalog |
 | `work:execute` | Dispatch/query explicit external executions; requires work:read and work:write. Owner is additionally required for executor configuration/manual resolution. |
 
-Dashboard access requires `navigation:read` and `pages:read`. External dashboard inputs additionally require `sources:read`; without that action, they are omitted. Page writes also require read permission for every dataset binding: `navigation:read` for local navigation, `sources:read` for an external source, and `documents:read` for a local activity binding. Reading a dashboard with an activity binding does not require activity access because that projection contains only an empty schema marker; the dedicated activity query enforces working-document permission separately. When creating a token for one external push source, the UI starts with read access only. Select snapshot push explicitly; a push-only producer need not have read access. Previously issued tokens keep their scopes. A source-scoped token allows only `sources:read` and/or `datasets:write`, and only for that source. It cannot create another source, manage accounts, change publication, or mint tokens.
+Dashboard access requires `navigation:read` and `pages:read`. External dashboard inputs additionally require `sources:read`; without that action, they are omitted. Page writes also require read permission for every dataset binding: `navigation:read` for local navigation, `sources:read` for an external source, and `documents:read` for a local activity binding. Reading a dashboard with an activity binding does not require activity access because that projection contains only an empty schema marker; the dedicated activity query enforces working-document permission separately. When creating a token for one external push source, the UI starts with read access only. Select snapshot push explicitly; a push-only producer need not have read access. Previously issued selected-action tokens keep their scopes. A source-scoped token allows only `sources:read` and/or `datasets:write`, and only for that source. It cannot create another source, manage accounts, change publication, or mint tokens.
 
 ### Create and revoke a Home token
 
@@ -47,7 +49,7 @@ The browser's **MCP and access tokens** tab supports creation, editing, revocati
 
 | Method | Path | Result |
 | --- | --- | --- |
-| GET | `/api/v1/integrations/token-actions` | `{items:[{id,label,requires,sourceScoped,write}],defaultActions}`; labels follow the instance language |
+| GET | `/api/v1/integrations/token-actions` | `{items:[{id,label,requires,sourceScoped,write,explicitOnly?}],defaultActions}`; labels follow the instance language |
 | GET | `/api/v1/integrations/tokens` | This account's token metadata, without credentials |
 | POST | `/api/v1/integrations/tokens` | New metadata and a token displayed once |
 | PATCH | `/api/v1/integrations/tokens/{id}` | Revision-checked name, permission-mode/actions and expiry changes; returns the updated credential directly |
@@ -71,7 +73,7 @@ Omit `sourceId` or set it to `null` for a space-scoped token. Creation must expl
 
 The `201` response contains `{ "token": "lhp_...", "credential": {...} }`. Credential metadata includes `id`, string `revision`, `name`, `spaceId`, nullable `sourceId`, `permissionMode`, `actions`, `createdAt`, nullable `expiresAt`, nullable `revokedAt`, and `status`. List status is `active`, `expired`, `revoked`, or `invalidated`. Only the creation response displays the raw secret; later list/edit responses do not display it again or rotate it.
 
-`permissionMode:"selected"` is the default. It requires a nonempty `actions` list with every `requires` dependency, such as `documents:read` for `documents:write`. `defaultActions` in the catalog is `navigation:read` plus `pages:read`. Explicitly selecting `permissionMode:"all"` grants the currently supported and future business actions within the token's existing space/source and the account's current permissions. Its `actions` metadata is the currently expanded effective set. Source-scoped all-permission tokens remain limited to source reads and, where the account can write, snapshot writes. All mode does not grant global administration, account/token management, or access to another space. Send `actions` as omitted or `[]` in all mode; a nonempty selected list is rejected. Existing tokens stay in selected mode unless the owner explicitly changes them.
+`permissionMode:"selected"` is the default. It requires a nonempty `actions` list with every `requires` dependency, such as `documents:read` for `documents:write`. `defaultActions` in the catalog is `navigation:read` plus `pages:read`. Explicitly selecting `permissionMode:"all"` grants current and future standard business actions within the token’s existing scope and the account’s current permissions. It excludes actions marked `explicitOnly`. Its `actions` metadata is the currently expanded effective set. Source-scoped all-permission tokens remain limited to source reads and, where the account can write, snapshot writes. All mode does not grant global administration, account/token management, or access to another space. Send `actions` as omitted or `[]` in all mode; a nonempty selected list is rejected. Selected-action tokens remain in that mode unless the owner explicitly changes them.
 
 Edit with `{expectedRevision,name?,permissionMode?,actions?,expiresAt?}`. Omitted fields preserve the existing value; omitted `expiresAt` preserves the exact original expiry, including `null`. Switching from all to selected permissions requires an explicit action list. A successful PATCH returns the updated credential with the same ID and secret, a newer revision, and immediate permission changes on later requests. Space/source bindings are fixed. Expired tokens require an explicit new expiry or `null`; revoked or invalidated tokens cannot be reactivated by editing.
 
@@ -279,7 +281,7 @@ A 2026 tool call sends `Content-Type: application/json`, `Accept: application/js
 
 Use `server/discover` for 2026 discovery. Legacy clients use the SDK's `initialize` negotiation with `2025-11-25`. HTTP list shapes follow each endpoint's contract. MCP wraps array results in `structuredContent: { "items": [...] }` and retains structured paginated objects, including work-board columns, status metadata and item cursors. Application failures return MCP `isError: true` with `code`, `message`, `httpStatus`, and the applicable `currentRevision`, `entity`, `id`, `field` and authorized `details`. The wrapper forwards the handler's error without fetching more context; write-only status errors do not expose catalog contents or usage counts. Transport authentication failures remain HTTP `401`.
 
-The current application catalog contains **101 tools, including 67 work tools**. Version 0.2.8 added 20 [planning tools](WORK_PLANNING.md) and 19 [automation/execution tools](WORK_AUTOMATION.md), retaining the seven schedule tools. Version 0.3.0 keeps the catalog size while replacing card references and the item-create contract with the short-ID rules below. An authenticated Home `tools/list` includes registered tools regardless of the PAT's work actions. A missing `work:read` or `work:write` action is rejected when calling the tool, not by hiding it from this list. A gateway may have its own discovery/exposure configuration; its catalog is not proof of the tools served by the connected Home instance.
+The development catalog contains **104 tools, including 67 work tools**. Version 0.2.8 added 20 [planning tools](WORK_PLANNING.md) and 19 [automation/execution tools](WORK_AUTOMATION.md), retaining the seven schedule tools. Version 0.3.0 keeps the catalog size while replacing card references and the item-create contract with the short-ID rules below. An authenticated Home `tools/list` includes registered tools regardless of the PAT's work actions. A missing `work:read` or `work:write` action is rejected when calling the tool, not by hiding it from this list. A gateway may have its own discovery/exposure configuration; its catalog is not proof of the tools served by the connected Home instance.
 
 | Tools | Arguments (`spaceId` is optional wherever listed) |
 | --- | --- |
@@ -300,8 +302,11 @@ The current application catalog contains **101 tools, including 67 work tools**.
 | `work_claims_acquire` | Optional `spaceId`, item `id`, `input` with session, operation ID, expected item revision/generation and optional verified recovery |
 | `work_claims_renew`, `work_claims_release` | Optional `spaceId`, item `id`, `input` with current session/claim/generation/operation ID; release requires structured handoff |
 | `work_events_list`, `work_events_append` | Optional `spaceId`, item `id`; list `input` accepts limit/cursor/after; append requires session, operation ID, kind and body |
-| `document_sources_list` | Optional `spaceId`. Returns enabled working-document directories, including empty ones, with IDs, names, configured read-only mode, caller write availability, defaults and last observed status; no absolute paths. Requires `documents:read` and working-document access. |
+| `document_sources_list` | Optional `spaceId`. Returns enabled working-document directories, including empty ones, with IDs, names, configured read-only mode, separate `canWrite`, `canPropose` and `canAttest` flags, defaults and last observed status; no absolute paths. Requires `documents:read` and working-document access. |
 | `documents_list`, `documents_activity_list` | Optional `spaceId` and `input` filters. Omit both to use the defaults. |
+| `project_memory_list` | Optional `spaceId`, required `input:{sourceId,projectId,q?,kind?,includeRetired?,includeReview?,offset?,limit?}`. Requires `documents:read` and working-document access. Returns directory, project, `canWrite`, `canPropose`, entries, revision and [paging metadata](DOCUMENT_LIBRARY.md#mcp-inputs-and-results). Default results omit retired and flagged entries. Inspect `checks` by entry ID when reviewing. |
+| `project_memory_propose` | Optional `spaceId`, required `input:{sourceId,projectId,projectName?,requestId,kind,title,content,source,evidenceDocumentId?,evidenceRevision?,reviewOn?}`. Requires `documents:read`, `documents:propose` and `canPropose:true`. Replay the exact input and lowercase UUID for the current [status and resolution](DOCUMENT_LIBRARY.md#automatic-checks-and-exceptions). [Codex setup](DOCUMENT_LIBRARY.md#connect-codex-through-gate) and [trusted service alternative](#agentos-run-receipts). |
+| `project_memory_save` | Optional `spaceId`, required `input:{sourceId,projectId,projectName?,expectedDocumentId?,expectedRevision,confirmed:true,entry}`. Direct save outside the inbox. Omit the name after first creation. Requires `documents:read` and `documents:write`. Follow the [entry format and conflict rules](DOCUMENT_LIBRARY.md#project-memory). |
 | `navigation_get` | `spaceId`; complete local navigation dataset and revision |
 | `navigation_batch_edit` | Optional `spaceId`; `input` with `expectedRevision` and optional creation records, category/link patches, stable-ID moves or `deleteLinkIds` |
 | `navigation_click_stats` | Optional `spaceId` and optional `input` containing date, category, link, sort and pagination filters; `{}` uses defaults |
@@ -331,6 +336,30 @@ MCP calls invoke the same business handlers and validation as HTTP, in database 
 New credential creation/expiry timestamps and push receipt `receivedAt` values use UTC microsecond precision, matching both SQLite and PostgreSQL reads. Previously stored immutable request receipts keep their original values.
 
 Since 0.0.9, a PAT with only `navigation:write` can still edit and receives operational receipts rather than stored readable fields. Creating or updating a bookmark returns `id` and `updatedAt`, category writes return the ID, and batch edits return `updatedCount` and `revision`. Since 0.0.11, a successful deletion batch also echoes the confirmed submitted IDs as `deletedLinkIds`. To display stored fields, the client also needs `navigation:read`. For data sources, PATs with `sources:write` alone receive only `id` and `configRevision` on creation and update. Queuing a sync returns `queued:true` with that same receipt under `source`. The complete stored source requires `sources:read` and still excludes credential secrets.
+
+### AgentOS run receipts
+
+**Unreleased.** Only an Owner can select **Attest AgentOS runs (trusted service only)** for a dedicated space PAT. Use `permissionMode:"selected"` with exactly `documents:read`, `documents:propose` and `documents:attest`. Other accounts do not see that action. An external-source binding, extra actions or `all` cannot confer it. Keep this credential and its gateway connection private to the trusted service. Never share them with an AI client.
+
+The service checks that a model has replied, chooses a directory with `canAttest:true` from `document_sources_list` and calls `project_memory_propose`. It supplies the usual `sourceId`, `projectId`, optional `projectName` and stable `requestId`, replacing all suggestion fields with `runReceipt`. Send no model text, evidence fields or review date.
+
+```json
+{
+  "input": {
+    "sourceId": "0123456789abcdef0123456789abcdef",
+    "projectId": "catalog",
+    "requestId": "5504f3c9-63ac-475f-bdf9-2e7267538218",
+    "runReceipt": {
+      "runId": "204862b6-ca87-4bc0-9364-ba315981356a",
+      "provider": "codex",
+      "completedAt": "2026-01-02T03:04:05.000Z",
+      "projectRevision": 3
+    }
+  }
+}
+```
+
+Use lowercase UUIDs, `codex` or `agy` as provider, a completion time in UTC with exactly three fractional digits and a trailing `Z`, and an integer project revision from 1 to 9,007,199,254,740,991. Future completion times are rejected. Home generates a factual entry from these fields. A `verified_run` outcome establishes only that the service reported a model reply. It does not validate the reply, task completion or test results. The same [replay and exception handling](DOCUMENT_LIBRARY.md#automatic-checks-and-exceptions) applies.
 
 ### Optional workflow guidance and module state
 
@@ -488,4 +517,4 @@ Home application IDs remain inside the original tool `arguments`, including when
 
 ### Optional work executors
 
-Selected-action tokens do not receive `work:execute` automatically. Tokens explicitly set to all current and future actions keep that pre-existing contract, subject to account/space/source permissions. Both an event publisher and an executable rule owner must have current execution authority. Upgrading does not create an executor or enable event automation. The [executor protocol](WORK_AUTOMATION.md) defines encrypted credentials, fixed destinations, immutable input, no blind POST replay, GET-only unknown-result reconciliation and preserved Agent claims. The [reference adapter](../examples/work-executor/README.md) runs a preconfigured program; Home does not invent or install a production sync command.
+Selected-action tokens do not receive `work:execute` automatically. Tokens set to all standard business actions retain access to `work:execute` within account, space and source limits. Both an event publisher and an executable rule owner must have current execution authority. Upgrading does not create an executor or enable event automation. The [executor protocol](WORK_AUTOMATION.md) defines encrypted credentials, fixed destinations, immutable input, no blind POST replay, GET-only unknown-result reconciliation and preserved Agent claims. The [reference adapter](../examples/work-executor/README.md) runs a preconfigured program; Home does not invent or install a production sync command.

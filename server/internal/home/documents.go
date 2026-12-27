@@ -1,6 +1,7 @@
 package home
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -35,6 +36,8 @@ type Document struct {
 	Content               *string            `json:"content,omitempty"`
 	Links                 []documentBookmark `json:"links,omitempty"`
 	UnavailableReason     string             `json:"unavailableReason,omitempty"`
+
+	ProjectMemory *projectMemoryDetail `json:"projectMemory,omitempty"`
 }
 type documentBookmark struct {
 	ID    string `json:"id"`
@@ -367,6 +370,14 @@ func (a *App) documentResponse(r *Request, status int, requireBody bool) (*Respo
 			if requireBody {
 				return nil, bodyErr
 			}
+		} else if r.HTTP.Method == "GET" {
+			// 只给工作原文详情增加结构化视图。发布快照、列表与元数据回执保持原契约。
+			d.ProjectMemory = projectMemoryForDocument(d.RelativePath, *d.Content)
+			if d.ProjectMemory != nil {
+				if err := a.checkProjectMemory(r.HTTP.Context(), d.SpaceID, d.SourceID, true, d.ProjectMemory); err != nil {
+					return nil, err
+				}
+			}
 		}
 		return &Response{Status: status, Data: d.Document}, nil
 	}}, nil
@@ -459,7 +470,13 @@ func (a *App) createDocument(r *Request) (*Response, error) {
 	if err = validateDocumentContent(*in.Content); err != nil {
 		return nil, err
 	}
-	body := []byte(*in.Content)
+	return a.createDocumentBody(r, source, in.RelativePath, []byte(*in.Content), func(rr *Request) (*Response, error) {
+		return a.documentResponse(rr, 201, false)
+	})
+}
+
+// 调用方已校验可写来源、相对路径和正文。普通文档和项目记忆共用文件与索引提交过程。
+func (a *App) createDocumentBody(r *Request, source *DocumentSource, relative string, body []byte, finish handlerFunc) (*Response, error) {
 	return &Response{AfterTransaction: func() (*Response, error) {
 		if err := r.HTTP.Context().Err(); err != nil {
 			return nil, err
@@ -472,31 +489,31 @@ func (a *App) createDocument(r *Request) (*Response, error) {
 		if err = r.HTTP.Context().Err(); err != nil {
 			return nil, err
 		}
-		if err = writeDocumentFile(root, in.RelativePath, "", body); err != nil {
+		if err = writeDocumentFile(root, relative, "", body); err != nil {
 			return nil, documentFileError(err)
 		}
 		r.DocumentFileChanged = true
 		return a.documentTransaction(r, func(rr *Request) (*Response, error) {
 			action, before := "create", ""
-			err := rr.Q.QueryRowContext(rr.HTTP.Context(), a.store.Query("SELECT revision FROM documents WHERE source_id=? AND relative_path=?"), source.ID, in.RelativePath).Scan(&before)
+			err := rr.Q.QueryRowContext(rr.HTTP.Context(), a.store.Query("SELECT revision FROM documents WHERE source_id=? AND relative_path=?"), source.ID, relative).Scan(&before)
 			if err == nil {
 				// Recreating a previously indexed path preserves its identity.
 				action = "restore"
 			} else if !errors.Is(err, sql.ErrNoRows) {
 				return nil, err
 			}
-			if err := a.indexDocument(rr, source, in.RelativePath, body, nowUTC()); err != nil {
+			if err := a.indexDocument(rr, source, relative, body, nowUTC()); err != nil {
 				return nil, err
 			}
 			var id string
-			if err := rr.Q.QueryRowContext(rr.HTTP.Context(), a.store.Query("SELECT id FROM documents WHERE source_id=? AND relative_path=?"), source.ID, in.RelativePath).Scan(&id); err != nil {
+			if err := rr.Q.QueryRowContext(rr.HTTP.Context(), a.store.Query("SELECT id FROM documents WHERE source_id=? AND relative_path=?"), source.ID, relative).Scan(&id); err != nil {
 				return nil, err
 			}
 			if err := a.recordDocumentActivity(rr, id, action, "", before, documentHash(body)); err != nil {
 				return nil, err
 			}
-			rr.Params = map[string]string{"spaceId": space.ID, "id": id}
-			return a.documentResponse(rr, 201, false)
+			rr.Params = map[string]string{"spaceId": source.SpaceID, "id": id}
+			return finish(rr)
 		})
 	}}, nil
 }
@@ -545,7 +562,13 @@ func (a *App) updateDocument(r *Request) (*Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	body := []byte(*in.Content)
+	return a.updateDocumentBody(r, d, in.ExpectedRevision, false, func([]byte) ([]byte, error) {
+		return []byte(*in.Content), nil
+	}, a.getDocument)
+}
+
+// 先按磁盘原文核对修订，再生成新正文。生成失败时不写历史、不改文件。
+func (a *App) updateDocumentBody(r *Request, d *documentRecord, expected string, preserveUnchangedIndex bool, prepare func([]byte) ([]byte, error), finish handlerFunc) (*Response, error) {
 	return &Response{AfterTransaction: func() (*Response, error) {
 		if err := r.HTTP.Context().Err(); err != nil {
 			return nil, err
@@ -555,10 +578,15 @@ func (a *App) updateDocument(r *Request) (*Response, error) {
 			return nil, err
 		}
 		defer root.Close()
-		if !validDocumentRevision(in.ExpectedRevision) || documentHash(old) != in.ExpectedRevision {
+		if !validDocumentRevision(expected) || documentHash(old) != expected {
 			return nil, documentConflict(documentHash(old))
 		}
-		if string(old) != *in.Content {
+		body, err := prepare(old)
+		if err != nil {
+			return nil, err
+		}
+		changed := !bytes.Equal(old, body)
+		if changed {
 			if err = r.HTTP.Context().Err(); err != nil {
 				return nil, err
 			}
@@ -568,24 +596,28 @@ func (a *App) updateDocument(r *Request) (*Response, error) {
 			if err = r.HTTP.Context().Err(); err != nil {
 				return nil, err
 			}
-			if err = writeDocumentFile(root, d.RelativePath, in.ExpectedRevision, body); err != nil {
+			if err = writeDocumentFile(root, d.RelativePath, expected, body); err != nil {
 				return nil, documentFileError(err)
 			}
 			r.DocumentFileChanged = true
 		}
 		return a.documentTransaction(r, func(rr *Request) (*Response, error) {
+			// 项目记忆原样重存不应刷新列表排序时间。磁盘修订已核对，索引过期或缺失时仍走修复流程。
+			if preserveUnchangedIndex && !changed && d.Status == "ready" && d.Revision == expected {
+				return finish(rr)
+			}
 			if err := a.recordObservedDocumentChange(rr, d, documentHash(old)); err != nil {
 				return nil, err
 			}
 			if err := a.indexDocument(rr, &DocumentSource{ID: d.SourceID, SpaceID: d.SpaceID}, d.RelativePath, body, nowUTC()); err != nil {
 				return nil, err
 			}
-			if string(old) != *in.Content {
+			if changed {
 				if err := a.recordDocumentActivity(rr, d.ID, "update", "", documentHash(old), documentHash(body)); err != nil {
 					return nil, err
 				}
 			}
-			return a.getDocument(rr)
+			return finish(rr)
 		})
 	}}, nil
 }
