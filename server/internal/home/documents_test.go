@@ -34,10 +34,7 @@ func newDocumentFixture(t *testing.T, postgres bool) *documentFixture {
 		}
 		c.StorageProvider = "postgres"
 	}
-	a, err := Open(c)
-	if err != nil {
-		t.Fatal(err)
-	}
+	a := openHTTPFixture(t, c)
 	settings, err := a.loadSettings(context.Background(), a.store.DB)
 	if err != nil || settings.Initialized {
 		a.Close()

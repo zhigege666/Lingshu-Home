@@ -72,10 +72,7 @@ func newAccountProfileHTTPFixture(t *testing.T, provider string) (*App, *httptes
 		c.StorageProvider = "postgres"
 		c.DatabaseURL = parsed.String()
 	}
-	app, err := Open(c)
-	if err != nil {
-		t.Fatal(err)
-	}
+	app := openHTTPFixture(t, c)
 	server := httptest.NewServer(app)
 	t.Cleanup(func() {
 		server.Close()

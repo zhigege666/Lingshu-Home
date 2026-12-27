@@ -4,6 +4,10 @@ Changes describe user-visible behavior, deployment, interfaces, and maintenance.
 
 ## [Unreleased]
 
+### SQLite HTTP test setup
+
+- The document and profile HTTP fixtures now copy a freshly migrated, empty SQLite database into each test directory. This avoids repeating all migrations in the race suite. Startup checks, separate user setup, migration tests and the PostgreSQL path remain in place.
+
 ### Project memory in Library
 
 - **① User experience.** Choose a document source and project in Memory center or AI memory inbox. The pending count follows the selection. Home keeps same-named projects in different sources separate. Explicitly bind multiple working folders to share a project. Entries appear once under Active, Needs review or Retired. Follow evidence links in either direction and copy references or an AgentOS binding. Publishing still freezes a separate snapshot.
