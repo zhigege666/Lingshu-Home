@@ -112,7 +112,7 @@ See [API contracts](API.md#file-backed-library-api), [transport encryption](TRAN
 
 ## Project memory
 
-**Unreleased.** Home identifies a project by its space, document source and project key (`spaceId`, `sourceId`, `projectId`). Each source stores one readable Markdown original per project at `ProjectMemory/project-<projectId>.md`. The key is independent of Work projects and claims. Home checks the key inside the document. Selecting a project does not change account or token permissions.
+Starting in 0.4.0, Home identifies a project by its space, document source and project key (`spaceId`, `sourceId`, `projectId`). Each source stores one readable Markdown original per project at `ProjectMemory/project-<projectId>.md`. The key is independent of Work projects and claims. Home checks the key inside the document. Selecting a project does not change account or token permissions.
 
 ### Choose a project
 
@@ -129,7 +129,7 @@ For example, one space named Studio might contain the following bindings. Work a
 
 To share memory, explicitly bind each working folder to the same space, source and project key. The folder name, display name and local path never select a remote project automatically. The binding also carries the existing `documentId` so the client can verify the intended original. A binding grants no access.
 
-The selector includes projects known only through suggestions, so a project may appear in the inbox before its first memory document exists. Use `document_sources_list` to find an empty directory for a new project. The selector itself lists only sources with a known project. The pending count follows the selected space, source and project. Keywords, history filters and pagination change the matching rows only. See [scope and list contracts](API.md#project-memory-unreleased).
+The selector includes projects known only through suggestions, so a project may appear in the inbox before its first memory document exists. Use `document_sources_list` to find an empty directory for a new project. The selector itself lists only sources with a known project. The pending count follows the selected space, source and project. Keywords, history filters and pagination change the matching rows only. See [scope and list contracts](API.md#project-memory).
 
 ### Read and edit in Library
 
@@ -211,7 +211,7 @@ Use `document_sources_list` to find the intended directory. All three project me
 
    The result is `{sourceName,projectName?,entries,revision,relativePath,counts,total,nextOffset,documentId?,canWrite,canPropose,checks?}`. The authorized directory’s display name is included even for an empty project. A project that has never had a file returns `entries:[]`, `revision:""` and no document ID. A missing indexed original produces an error.
 
-   `q` searches title, content and source for a case-insensitive substring of up to 1,024 characters. Home checks the whole project before filtering. By default the tool omits retired entries and active entries needing review. For human inspection set `includeReview:true` and examine [`checks`](API.md#project-memory-unreleased) before using the returned entries. `includeRetired:true` independently includes retired entries. The three `counts` reflect these filters and the search query, including zeros.
+   `q` searches title, content and source for a case-insensitive substring of up to 1,024 characters. Home checks the whole project before filtering. By default the tool omits retired entries and active entries needing review. For human inspection set `includeReview:true` and examine [`checks`](API.md#project-memory) before using the returned entries. `includeRetired:true` independently includes retired entries. The three `counts` reflect these filters and the search query, including zeros.
 
    Set `kind` to `decision`, `fact` or `question` to page through one type. Omit `kind` to keep the original behavior across all types. `total` counts the selected matches before pagination. `offset` starts at zero and accepts up to 1,000,000. `limit` defaults to 20 and accepts 1–100. New entries come first. Edits retain their positions. `nextOffset` is `null` when no more matches remain. Restart at offset zero when the filters or revision change.
 
@@ -244,7 +244,7 @@ Use `document_sources_list` to find the intended directory. All three project me
 
    The result is `{entry,documentId,relativePath,revision}`. Reuse the entry’s lowercase, hyphenated UUID for edits or retirement. A new UUID adds an entry. Send all six required entry fields each time. Optional `evidenceDocumentId` and `evidenceRevision` belong together. Omit them to preserve the link or send two empty strings to clear it. Omit `reviewOn` to retain the date, use `YYYY-MM-DD` to set it or an empty string to clear it. When retiring an active entry, copy the current values exactly and change only `state` to `retired`. Save any intended edits separately and read the new revision before confirming retirement. Use `decision`, `fact` or `question` for `kind`, and `active` or `retired` for `state`. Title, content and source must each contain nonblank text, with limits of 120, 4,000 and 512 Unicode code points respectively. The full generated Markdown must fit within 1 MiB. For updates, pass the latest document ID in `expectedDocumentId` and its SHA-256 revision in `expectedRevision`. Legacy direct saves may omit the ID and therefore cannot detect a replacement with identical contents.
 
-3. To check the original, call `documents_get` using the returned `documentId` as `id`. The [HTTP detail and save endpoints](API.md#project-memory-unreleased) share the same working document. A published snapshot never exposes the structured working view.
+3. To check the original, call `documents_get` using the returned `documentId` as `id`. The [HTTP detail and save endpoints](API.md#project-memory) share the same working document. A published snapshot never exposes the structured working view.
 
 ### Conflicts and recovery
 
@@ -260,7 +260,7 @@ Use `document_sources_list` to find the intended directory. All three project me
 
 ## Backup and migration
 
-**Unreleased.** [Migration 024 for SQLite and PostgreSQL](STORAGE.md#project-memory-migration-024) stores suggestions and review receipts in Home's database. Preserve that database and the corresponding mounted Markdown originals together for recovery or rollback.
+In 0.4.0, [migration 024 for SQLite and PostgreSQL](STORAGE.md#project-memory-migration-024) stores suggestions and review receipts in Home's database. Preserve that database and the corresponding mounted Markdown originals together for recovery or rollback.
 
 Version 0.0.9 adds no database migration, root/mount requirement or deployment setting. Upgrading from 0.0.8 retains the database, instance keys, selected storage provider, configured directories, publication state and click history; earlier versions apply only their missing existing migrations. Keep the current HTTP/TLS settings and private storage configuration. After updating the running service, rediscover and publish its new MCP tools in the gateway as described in [MCP transport](INTEGRATIONS.md#mcp-transport).
 

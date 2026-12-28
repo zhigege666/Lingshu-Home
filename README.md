@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/zhigege666/Lingshu-Home/v0.3.2/web/src/assets/lingshu-home-logo.svg" alt="Lingshu-Home logo" width="80" height="80">
+<img src="https://raw.githubusercontent.com/zhigege666/Lingshu-Home/v0.4.0/web/src/assets/lingshu-home-logo.svg" alt="Lingshu-Home logo" width="80" height="80">
 
 # Lingshu-Home
 
@@ -10,25 +10,27 @@ Maintain your links, import browser bookmarks, and compose your homepage from da
 
 The jade folded-house logo is shared throughout the Web interface. [Brand assets, usage and provenance](docs/BRANDING.md) cover the scalable SVG, browser icons and touch icon.
 
-## Development changes (Unreleased)
+## New in 0.4.0
 
-**[Project memory](docs/DOCUMENT_LIBRARY.md#project-memory).** In **Library → Memory center** or **AI memory inbox**, choose a document source, then a project. The space, source and project key identify one memory document. Multiple working folders can share it through an explicit [project binding](docs/DOCUMENT_LIBRARY.md#choose-a-project). Matching names across sources stay separate. Home automatically saves exact matches from simple Markdown originals, ignores duplicates and sends exceptions to **Pending**. Follow evidence links and check **Needs review** for changes or conflicts.
+**[Project memory](docs/DOCUMENT_LIBRARY.md#project-memory).** In **Library → Memory center** or **AI memory inbox**, choose a document source, then a project. The space, source and project key identify one memory document. Multiple working folders can share it through an explicit [project binding](docs/DOCUMENT_LIBRARY.md#choose-a-project). Matching names across sources stay separate. Home saves facts and explicit decisions that match simple Markdown originals in the same source exactly. It checks the wording, ignores duplicates and sends exceptions to **Pending**. Follow evidence links and check **Needs review** for changes or conflicts.
 
-**[Connect Codex](docs/DOCUMENT_LIBRARY.md#connect-codex-through-gate).** Use a dedicated Home token with only `documents:read` and `documents:propose`. Refresh Gate after updating Home and expose only `document_sources_list`, `project_memory_list` and `project_memory_propose` to that client. Keep direct write, all-permission and trusted-service tokens away from AI clients. The development catalog has 104 tools, including 67 work tools. Before upgrading, back up the database and mounted originals together. See [SQLite and PostgreSQL migration 024 and rollback](docs/STORAGE.md#project-memory-migration-024).
+**[Connect Codex](docs/DOCUMENT_LIBRARY.md#connect-codex-through-gate).** Use a dedicated Home token with only `documents:read` and `documents:propose`. Refresh Gate after updating Home and expose only `document_sources_list`, `project_memory_list` and `project_memory_propose` to that client. Keep direct write, all-permission and trusted-service tokens away from AI clients. Home 0.4.0 has **104 MCP tools, including 67 work tools**. The three new tools cover reading, proposing and directly saving project memory.
 
-- **① User experience.** Work IDs share the title line; project boards omit repeated project labels. Details open in centered dialogs with fixed actions, content and property columns, maximize/restore, and distinct Save and Save and close actions. Closing preserves drafts when needed and returns focus to the item.
+**Work cards and dialogs**
+
+- **① User experience.** Work IDs share the title line. Project boards omit repeated project labels. Details open in centered dialogs with fixed actions, content and property columns, maximize/restore, and separate **Save item** (`Ctrl/⌘+S`) and **Save and close** (`Ctrl/⌘+Enter`) actions. Closing preserves drafts when needed and returns focus to the item.
 - **② Developer experience.** Item, recurring-item, status and automation/execution screens reuse the existing dialog layer at all desktop sizes. Focused browser regressions cover the four supported desktop sizes, keyboard behavior and uncertain/conflicting saves.
 - **③ AI Agent experience.** Short IDs, links, `requestId`, revision checks and claim protections retain their existing contracts. Action selectors and regression instructions describe the same editing flow used by people.
 
-See the [work interaction contract](docs/WORK_ITEMS.md) and [executed checks](tests/README.md). These changes are recorded under Unreleased; this change does not create a new release.
+See the [work interaction contract](docs/WORK_ITEMS.md), [executed checks](tests/README.md) and [0.4.0 changelog](CHANGELOG.md#040---2026-12-28). Before upgrading, back up the database and mounted originals together. Follow the [upgrade and rollback steps](#keep-data-and-stop-safely) for [SQLite and PostgreSQL migration 024](docs/STORAGE.md#project-memory-migration-024).
 
-## New in 0.3.2
+### Included from 0.3.2
 
 - **① User experience.** Work sidebar shortcuts now select one view at a time. Switching from Blocked to Needs my attention clears the previous scope; the heading, highlighted entry, URL and results agree. Project, archived, recurring and saved views use the same current-view semantics. Explicit combinations remain available in Filters and fields and are labeled Filtered items.
 - **② Developer experience.** Derive the current sidebar entry from the actual filters, with no duplicate navigation state, new polling or fallback layer. Add a browser regression that checks real requests and matching/non-matching items, plus a [48-scenario test catalog](docs/TEST_CASES.md) covering user, developer and Agent workflows. Record execution separately from planned coverage.
 - **③ AI Agent experience.** Use stable UX/DX/AG case identifiers and per-version evidence to discover, run and hand off checks. The short-ID, requestId, permission and concurrency contracts remain unchanged; compare gateway definitions with the running server before using a newly upgraded contract.
 
-See the [navigation contract](docs/WORK_PLANNING.md#侧栏导航与组合筛选), [executed checks and commands](tests/README.md) and [0.3.2 changelog](CHANGELOG.md#032---2026-11-15). This patch adds no database migration, dependency or HTTP/MCP schema. Upgrades from 0.2.8 or earlier still include the breaking short-ID migration introduced in 0.3.0.
+See the [navigation contract](docs/WORK_PLANNING.md#侧栏导航与组合筛选), [executed checks and commands](tests/README.md) and [0.3.2 changelog](CHANGELOG.md#032---2026-11-15). The 0.3.2 patch added no database migration, dependency or HTTP/MCP schema. Upgrades from 0.2.8 or earlier still include the breaking short-ID migration introduced in 0.3.0.
 
 ### Included from 0.3.1
 
@@ -50,7 +52,7 @@ Version 0.3.0 changes card IDs, links and the item-create API. Old card links an
 
 - **① User experience.** Work retains priority, labels, responsible people, target versions, parent/dependency/predecessor relations, private/shared saved views, a calendar, advisory WIP limits and statistics from real activity. Notifications and event automation default off. Optional panels and execution records load when opened; normal item drafts and collaboration protections remain intact.
 - **② Developer experience.** SQLite/PostgreSQL migrations **021–022** remain in the upgrade chain for planning, event rules, executors and their history; migration 023 then updates card identifiers. Event/rule receipts and generated work commit atomically. A fixed HTTP executor protocol persists dispatch before network I/O, serializes resource keys and keeps unknown outcomes occupied; it never blindly retries a POST. Empty/disabled automation has no periodic scan. Statistics still record actual status transitions, whose write cost is measured separately.
-- **③ AI Agent experience.** Version 0.2.8 added 20 planning tools and 19 automation/execution tools: **101 total, including 67 work tools**. The catalog size remains unchanged; card references and creation follow the 0.3.0 contract above. `work:execute` explicitly requires read/write scopes; executor configuration and manual resolution also require Owner. `space_current` reports effective execution capability. Stable IDs, real claims and explicit unknown-result reconciliation apply to the same HTTP/MCP handlers.
+- **③ AI Agent experience.** Version 0.2.8 added 20 planning tools and 19 automation/execution tools: **101 total, including 67 work tools**. Version 0.4.0 adds three project memory tools, bringing the total to 104. Card references and creation follow the 0.3.0 contract above. `work:execute` explicitly requires read/write scopes; executor configuration and manual resolution also require Owner. `space_current` reports effective execution capability. Stable IDs, real claims and explicit unknown-result reconciliation apply to the same HTTP/MCP handlers.
 
 Read the [planning contract](docs/WORK_PLANNING.md), [automation protocol](docs/WORK_AUTOMATION.md), [reference HTTP executor](examples/work-executor/README.md), [performance evidence](docs/PERFORMANCE.md) and [0.2.8 changelog](CHANGELOG.md#028---2026-11-14). Upgrading does not configure an executor or enable event automation. An adapter success does not automatically complete a work item or release an Agent claim. Selected-action tokens need an explicit execution grant; existing all-current-and-future-action tokens keep their documented all-mode behavior.
 
@@ -74,7 +76,7 @@ Use the webpage for normal configuration. Startup flags remain optional defaults
 
 The existing `space_current.contextVersion=1` contract is retained; collaboration reports its own version.
 
-Enable collaboration in **MCP and access tokens**. It defaults off and is independent of workflow guidance. Before the first webpage save, `LINGSHU_MCP_COLLABORATION_ENABLED` / `--mcp-collaboration-enabled` supplies the startup default. Enabling it requires adapted MCP/Bearer clients to supply session/claim context for item mutations. Turning it off prevents new sessions/claims while retaining unresolved-claim protection and cleanup. Existing credentials keep their grants; the 0.3.2 catalog has **101 tools, including 67 work tools**. Refresh Gate definitions when upgrading from an older Home version; pass Home session IDs inside tool arguments, not Gate routing `session_id`. Changing these webpage switches does not change tool schemas or require catalog publication. See the [collaboration contract](docs/WORK_COLLABORATION.md) and [0.2.4 changelog](CHANGELOG.md#024---2026-11-14).
+Enable collaboration in **MCP and access tokens**. It defaults off and is independent of workflow guidance. Before the first webpage save, `LINGSHU_MCP_COLLABORATION_ENABLED` / `--mcp-collaboration-enabled` supplies the startup default. Enabling it requires adapted MCP/Bearer clients to supply session/claim context for item mutations. Turning it off prevents new sessions/claims while retaining unresolved-claim protection and cleanup. Existing credentials keep their grants; the 0.4.0 catalog has **104 tools, including 67 work tools**. Refresh Gate definitions when upgrading from an older Home version; pass Home session IDs inside tool arguments, not Gate routing `session_id`. Changing these webpage switches does not change tool schemas or require catalog publication. See the [collaboration contract](docs/WORK_COLLABORATION.md) and [0.2.4 changelog](CHANGELOG.md#024---2026-11-14).
 
 ### Included from 0.2.3
 
@@ -159,7 +161,7 @@ Version 0.0.2 restores the spacing around shared form notices and explains the f
 
 ## Quick start
 
-These instructions target **[0.3.2](VERSION)** and **Linux amd64 (x86-64)**. Use **[Release v0.3.2](https://github.com/zhigege666/Lingshu-Home/releases/tag/v0.3.2)** for the Linux executable, Docker image archive, source and checksums. Choose one installation below; all support embedded SQLite without an external database or other Home service. A new unconfigured instance confirms its storage choice in the browser.
+These instructions target **[0.4.0](VERSION)** and **Linux amd64 (x86-64)**. Use **[Release v0.4.0](https://github.com/zhigege666/Lingshu-Home/releases/tag/v0.4.0)** for the Linux executable, Docker image archive, source and checksums. Choose one installation below; all support embedded SQLite without an external database or other Home service. A new unconfigured instance confirms its storage choice in the browser.
 
 ### Docker image
 
@@ -177,17 +179,17 @@ docker run -d --name lingshu-home \
   ghcr.io/zhigege666/lingshu-home:latest
 ```
 
-`latest` follows the highest verified stable release; prereleases are excluded. To stay on this specific release, use `ghcr.io/zhigege666/lingshu-home:0.3.2` instead. A moving tag does not update a running container: review the release notes, back up data, then pull and recreate it to upgrade.
+`latest` follows the highest verified stable release; prereleases are excluded. To stay on this specific release, use `ghcr.io/zhigege666/lingshu-home:0.4.0` instead. A moving tag does not update a running container: review the release notes, back up data, then pull and recreate it to upgrade.
 
 Open **http://127.0.0.1:5180** on the Docker host. The named volume `lingshu-home-data` retains the database, saved storage selection, instance keys and assets when the container is replaced. The image runs as UID/GID `10001:10001`; a custom bind mount at `/data` must be writable by that identity. To check startup, run `docker logs --tail=100 lingshu-home`.
 
 ### Linux amd64 release
 
-Download `Lingshu-Home-0.3.2-linux-amd64.tar.gz` from the release, then extract and run it from its directory. Go and Node.js are not required:
+Download `Lingshu-Home-0.4.0-linux-amd64.tar.gz` from the release, then extract and run it from its directory. Go and Node.js are not required:
 
 ```bash
-tar -xzf Lingshu-Home-0.3.2-linux-amd64.tar.gz
-cd Lingshu-Home-0.3.2-linux-amd64
+tar -xzf Lingshu-Home-0.4.0-linux-amd64.tar.gz
+cd Lingshu-Home-0.4.0-linux-amd64
 ./lingshu-home --language en --data-dir "$HOME/.local/share/lingshu-home"
 ```
 
@@ -217,13 +219,19 @@ Setup, sign-in, the homepage, Admin and the optional example bookmarks share the
 
 For the Docker command above, use `docker stop lingshu-home` and `docker start lingshu-home`; its stop timeout is 30 seconds. For the Linux foreground process, press `Ctrl+C` and wait for it to exit. Neither procedure requires deleting data.
 
-Before upgrading, coordinate active Agents and clients, stop Home and back up the complete data directory, database, saved storage selection, instance keys and document history. Back up external PostgreSQL, mounted Markdown/attachments and deployment settings separately. **0.3.0 adds SQLite/PostgreSQL migration 023 and replaces actual card IDs with instance-wide short IDs.** It migrates structured references and preserves card content, relationships, history and visible order. Old long-ID/`W-n` card links and old creation inputs are retired; new item creates use `requestId`. Reload clients and refresh Gate tool definitions after upgrading. Previously sent execution snapshots remain historical evidence; reconcile unknown operations instead of rewriting and blindly replaying old requests. Other resource IDs, schedules, sessions, claims and token grants retain their meaning; migration does not re-dispatch executions or release claims. Earlier missing migrations, including 019–022, still run in order. Upgrade work and temporary disk use grow with existing data. Reuse existing data, keys, database, mounts, runtime identity, language and HTTP/TLS settings; no new service or mount is required and providers are not converted.
+**Upgrade from 0.3.2 to 0.4.0**
+
+1. **Back up.** Pause Agents, clients and external file edits. Stop Home and retain the 0.3.2 image or executable. Back up the complete database (including external PostgreSQL if used), data directory, saved storage selection, instance keys, document history, deployment settings, mounted Markdown originals and attachments as one consistent set.
+2. **Upgrade and verify.** Start 0.4.0 with the existing configuration and mounts. SQLite and PostgreSQL apply [migration 024](docs/STORAGE.md#project-memory-migration-024) on startup. It adds a table and index for the inbox without changing mounted files. The database holds suggestions and outcomes. Accepted entries live in project Markdown. Check the running version, existing Library and Work data and authenticated Home `tools/list` (104 tools). Refresh Gate and client definitions, then verify the intended grants.
+3. **Roll back to 0.3.2 if needed.** Stop Home and preserve newer data and files separately. Restore the complete matching pre-024 backup, including the mounted originals, then restart 0.3.2. The older application rejects migration 024. Changing only the image tag cannot restore the data. Never edit the migration ledger.
+
+**Upgrades from 0.2.8 or earlier** also apply SQLite/PostgreSQL migration 023, introduced in 0.3.0. It replaces actual card IDs with instance-wide short IDs. It migrates structured references and preserves card content, relationships, history and visible order. Old long-ID/`W-n` card links and old creation inputs are retired; new item creates use `requestId`. Reload clients and refresh Gate tool definitions after upgrading. Previously sent execution snapshots remain historical evidence; reconcile unknown operations instead of rewriting and blindly replaying old requests. Other resource IDs, schedules, sessions, claims and token grants retain their meaning; migration does not re-dispatch executions or release claims. Earlier missing migrations, including 019–022, still run in order. Upgrade work and temporary disk use grow with existing data. Reuse existing data, keys, database, mounts, runtime identity, language and HTTP/TLS settings; no new service or mount is required and providers are not converted.
 
 An unpublished build that already applied `008_session_retention.sql` has a narrowly checked [compatibility bridge](docs/STORAGE.md#compatibility-with-an-unpublished-session-migration) to the official 008/009/010 sequence. Only its exact known ledger/schema is accepted; keep that build's own matching backup and do not renumber migrations manually.
 
 Pull the selected image and recreate the container with the existing settings. A container restart alone does not install a new image. In Unraid, use the installed container's update action and retain its saved mappings. New optional template fields may not appear in that saved configuration; check and add the needed variables when enabling a feature. Add document Paths/root allowlist or the certificate mount/TLS pair only when enabling those features. The source Compose deployment below uses its own project-scoped `home-data` volume; switching installation methods does not move data automatically.
 
-Returning from 0.3.2 to 0.2.8 or earlier requires the matching complete pre-023 database/data, keys and deployment configuration. Stop Home, retain a separate backup of newer data, restore that matching set, then start the older image. Older applications do not recognize migration 023 or the new card identifiers. Changing only the image tag, deleting migration records, dropping columns or fabricating an old-ID mapping is not a supported rollback. Disabling collaboration is a feature setting, not a database downgrade; it keeps outstanding claims protected until cleanup. Restoring Home does not stop external Agent processes or undo changes to mounted Markdown originals; check those separately. See [storage and recovery](docs/STORAGE.md).
+Returning from 0.4.0 to 0.2.8 or earlier requires the matching complete pre-023 database/data, keys and deployment configuration. Stop Home, retain a separate backup of newer data, restore that matching set, then start the older image. Older applications do not recognize migration 023 or the new card identifiers. Changing only the image tag, deleting migration records, dropping columns or fabricating an old-ID mapping is not a supported rollback. Disabling collaboration is a feature setting, not a database downgrade; it keeps outstanding claims protected until cleanup. Restoring Home does not stop external Agent processes or undo changes to mounted Markdown originals; check those separately. See [storage and recovery](docs/STORAGE.md).
 
 For everyday operation, see the **[English user guide](docs/USER_GUIDE.md)** or **[中文使用手册](docs/USER_GUIDE.zh-CN.md)**. They cover accounts, link maintenance, bookmark and icon import, visual editing, themes, category linking, page content, language, integrations and recovery.
 
@@ -237,7 +245,7 @@ In **Page options → Adjust layout → Add → Document activity**, add Documen
 
 Since 0.0.5, **Library** is available beside Home: bookmarks with optional Markdown usage notes, and existing file-backed Markdown directories with reading/editing, source/folder filters, content search, tags, bookmark relations, conflict checks and recovery history. **Admin → Document directories** connects multiple directories to one space; a directory has one managing space. Connections default to read-only and new files remain unpublished until explicitly published.
 
-Configure the container-directory allowlist with `LINGSHU_DOCUMENT_ROOTS='["/documents/notes","/documents/projects"]'` and mount the existing host directories separately from `/data`. [compose.documents.yaml](compose.documents.yaml) supplies a two-directory example without creating missing host paths. See the [complete document-library guide](docs/DOCUMENT_LIBRARY.md) for Docker/Unraid setup, ownership, API/MCP, source restrictions, backup and migration **008**. The **0.3.2** image and Linux release retain these library and HTTPS features. The supplied Compose files build the matching source checkout; image installations can add the same mounts and environment settings to their existing deployment.
+Configure the container-directory allowlist with `LINGSHU_DOCUMENT_ROOTS='["/documents/notes","/documents/projects"]'` and mount the existing host directories separately from `/data`. [compose.documents.yaml](compose.documents.yaml) supplies a two-directory example without creating missing host paths. See the [complete document-library guide](docs/DOCUMENT_LIBRARY.md) for Docker/Unraid setup, ownership, API/MCP, source restrictions, backup and migration **008**. The **0.4.0** image and Linux release retain these library and HTTPS features. The supplied Compose files build the matching source checkout; image installations can add the same mounts and environment settings to their existing deployment.
 
 Optional direct HTTPS uses `LINGSHU_TLS_CERT_FILE` and `LINGSHU_TLS_KEY_FILE`; configure both or neither. Invalid certificates fail startup without falling back to HTTP. [compose.tls.yaml](compose.tls.yaml) and the [transport encryption guide](docs/TRANSPORT_SECURITY.md) cover direct TLS and reverse proxies. `LINGSHU_SECURE_COOKIES` still controls cookie transport and does not itself turn on HTTPS. A network-mounted NAS needs its own encrypted transport; raw Markdown stays compatible with external editors.
 
@@ -290,11 +298,11 @@ Earlier Classic, admin and preview captures remain available as historical examp
 The commands in this section require a source checkout, not the extracted Linux executable bundle. Get the release source with Git:
 
 ```bash
-git clone --branch v0.3.2 --depth 1 https://github.com/zhigege666/Lingshu-Home.git
+git clone --branch v0.4.0 --depth 1 https://github.com/zhigege666/Lingshu-Home.git
 cd Lingshu-Home
 ```
 
-That checkout pins **0.3.2**, including consistent work navigation, the reusable test catalog, work query/mutation optimizations, short card IDs, request-key creation recovery, planning and execution tools, recurring work, date filters, optional Agent sessions/claims/handoffs, profile-based browser preferences, iteration-aware MCP guidance, unified application headers, optional Library/Work modules and work activity history. Dynamic states, editable access tokens, resource references, account features, Library and HTTPS remain included.
+That checkout pins **0.4.0**, including project memory, the AI memory inbox, compact work cards, centered dialogs, consistent work navigation, the reusable test catalog, work query/mutation optimizations, short card IDs, request-key creation recovery, planning and execution tools, recurring work, date filters, optional Agent sessions/claims/handoffs, profile-based browser preferences, iteration-aware MCP guidance, unified application headers, optional Library/Work modules and work activity history. Dynamic states, editable access tokens, resource references, account features, Library and HTTPS remain included.
 
 ### Build a Docker image from the checkout
 
@@ -343,7 +351,7 @@ The background helper is for Linux development and identifies the process it sta
 
 ### Runtime configuration and language
 
-These options apply to **0.3.2**. A new instance can choose its language once at startup or on the first-run page; a saved choice takes precedence.
+These options apply to **0.4.0**. A new instance can choose its language once at startup or on the first-run page; a saved choice takes precedence.
 
 | Variable | Default / meaning |
 | --- | --- |
@@ -398,7 +406,7 @@ Link/category pagination limits mounted rows while retaining the current authori
 
 The component/source iteration adds a [public template import and data contract](docs/COMPONENTS.md). A template can configure an installed renderer; it does not execute a webpage or install remote JavaScript. Calendar, weather, metric and status sources keep one bounded latest snapshot, and an empty polling schedule has no periodic wakeup. Chinese and English setup packs contain different curated links; Setup chooses the matching collection automatically from the saved instance language.
 
-**Page options → Adjust layout → Add → Dashboard presets** provides Personal overview, Service operations and Data summary layouts. Choose compatible existing sources for the components you want, or explicitly skip a component. Applying a preset replaces the component layout in the unsaved draft while retaining the current theme, page content and valid navigation sources; **Save page** persists it. Presets do not start collectors or insert example values. [Preset layouts and integration guide](docs/DASHBOARDS.md) · [Versioned data examples](https://github.com/zhigege666/Lingshu-Home/blob/v0.3.2/examples/dashboard-data/README.md).
+**Page options → Adjust layout → Add → Dashboard presets** provides Personal overview, Service operations and Data summary layouts. Choose compatible existing sources for the components you want, or explicitly skip a component. Applying a preset replaces the component layout in the unsaved draft while retaining the current theme, page content and valid navigation sources; **Save page** persists it. Presets do not start collectors or insert example values. [Preset layouts and integration guide](docs/DASHBOARDS.md) · [Versioned data examples](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/examples/dashboard-data/README.md).
 
 Two extension types are part of the contract: typed panel renderers and full-page themes. Installing arbitrary third-party theme packages, knowledge-base connectors, and general real-time adapters are future work. The admin and login pages remain host-owned interfaces.
 
@@ -442,17 +450,17 @@ cd server
 go test ./...
 ```
 
-The HTTP runner exercises fresh disposable instances and a real process restart. It refuses existing initialized databases and non-loopback targets. Go provider suites use nine distinct fresh PostgreSQL databases through `LINGSHU_TEST_POSTGRES_URL`, `LINGSHU_TEST_INTEGRATIONS_POSTGRES_URL`, `LINGSHU_TEST_ICONS_POSTGRES_URL`, `LINGSHU_TEST_COMPONENTS_POSTGRES_URL`, `LINGSHU_TEST_COMPONENT_MIGRATION_POSTGRES_URL`, `LINGSHU_TEST_NAVIGATION_POSTGRES_URL`, `LINGSHU_TEST_DOCUMENT_POSTGRES_URL`, `LINGSHU_TEST_BOOKMARK_CONTEXT_POSTGRES_URL` and `LINGSHU_TEST_STORAGE_POSTGRES_URL`. These include component, navigation, document, bookmark-context and storage/profile groups; document migrations 008/009 have preservation and rollback cases for both providers; language and migration 007 cases use isolated schemas in the icon test database. HTTP acceptance uses its own databases. An unset PostgreSQL variable skips its suite and is not a passing provider check. See [test instructions and coverage](https://github.com/zhigege666/Lingshu-Home/blob/v0.3.2/tests/README.md) and [provider isolation](docs/STORAGE.md#provider-validation).
+The HTTP runner exercises fresh disposable instances and a real process restart. It refuses existing initialized databases and non-loopback targets. Go provider suites use nine distinct fresh PostgreSQL databases through `LINGSHU_TEST_POSTGRES_URL`, `LINGSHU_TEST_INTEGRATIONS_POSTGRES_URL`, `LINGSHU_TEST_ICONS_POSTGRES_URL`, `LINGSHU_TEST_COMPONENTS_POSTGRES_URL`, `LINGSHU_TEST_COMPONENT_MIGRATION_POSTGRES_URL`, `LINGSHU_TEST_NAVIGATION_POSTGRES_URL`, `LINGSHU_TEST_DOCUMENT_POSTGRES_URL`, `LINGSHU_TEST_BOOKMARK_CONTEXT_POSTGRES_URL` and `LINGSHU_TEST_STORAGE_POSTGRES_URL`. These include component, navigation, document, bookmark-context and storage/profile groups; document migrations 008/009 have preservation and rollback cases for both providers; language and migration 007 cases use isolated schemas in the icon test database. HTTP acceptance uses its own databases. An unset PostgreSQL variable skips its suite and is not a passing provider check. See [test instructions and coverage](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/tests/README.md) and [provider isolation](docs/STORAGE.md#provider-validation).
 
 Every change set maintains the changelog and relevant public documentation. **Every release must update both `README.md` and `README.zh-CN.md` and its dated `CHANGELOG.md` section**, including the current version, download/source links, image pin, visible changes and upgrade guidance. The release gate checks both READMEs and the changelog against the preceding release; GitHub release notes come from the same dated entry. `VERSION` is the only manually maintained product version. Build outputs and release tags derive from it. Release descriptions come from the matching dated changelog entry, and release automation requires the application validation gates before publication. Creating or pushing a tag is a separate release action.
 
 Private design documents and visual explorations are excluded from Git, Docker contexts, frontend resources, and release artifacts. Public API and deployment documentation are maintained in `docs/`.
 
-Tailwind class discovery is explicitly limited to `web/src`. Build-output directories, public assets and private documents do not influence generated styles. Source-file counts, output identity checks and browser timings belong to the specific run recorded in [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.3.2/tests/README.md) and [PERFORMANCE.md](docs/PERFORMANCE.md), rather than a standing performance promise.
+Tailwind class discovery is explicitly limited to `web/src`. Build-output directories, public assets and private documents do not influence generated styles. Source-file counts, output identity checks and browser timings belong to the specific run recorded in [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/tests/README.md) and [PERFORMANCE.md](docs/PERFORMANCE.md), rather than a standing performance promise.
 
 ### Historical verification
 
-The following paragraph records the earlier visual-editor/icon development iteration. It does not establish the complete verification result for 0.3.2; use the release-specific verification record for that scope.
+The following paragraph records the earlier visual-editor/icon development iteration. See the release-specific verification record for the scope of 0.4.0 checks.
 
 The earlier visual editor passed eight real browser workflows in each interface language, including a deliberate save, full reload and revision-checked restoration. Icon import, persistence, reference protection and invalid-pack rollback passed in both languages; website retrieval and a repeat cache hit were verified against the TypeScript website. GitHub lookup still timed out in the validation environment. SQLite, isolated PostgreSQL databases and the Docker runtime were also checked; see the [verification record](https://github.com/zhigege666/Lingshu-Home/blob/v0.0.1/tests/README.md) for each result's scope. The [performance report](docs/PERFORMANCE.md) compares the development build with its predecessor using twelve fresh desktop browser contexts. Earlier interface checks are retained as historical evidence.
 
@@ -476,10 +484,10 @@ The earlier visual editor passed eight real browser workflows in each interface 
 | Sources, external pushes, MCP, GitHub Traffic | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) |
 | Components, calendar/weather, template import and data contracts | [docs/COMPONENTS.md](docs/COMPONENTS.md) |
 | Icon libraries, formats and website cache | [docs/ICONS.md](docs/ICONS.md) |
-| Test instructions | [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.3.2/tests/README.md) |
+| Test instructions | [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/tests/README.md) |
 | Changes | [CHANGELOG.md](CHANGELOG.md) |
-| Contribution rules | [AGENTS.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.3.2/AGENTS.md) |
-| Bundled icon sources | [assets/icons/manifest.json](https://github.com/zhigege666/Lingshu-Home/blob/v0.3.2/assets/icons/manifest.json) |
+| Contribution rules | [AGENTS.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/AGENTS.md) |
+| Bundled icon sources | [assets/icons/manifest.json](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/assets/icons/manifest.json) |
 | Versioning and releases | [docs/RELEASING.md](docs/RELEASING.md) |
 | Third-party notices | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 

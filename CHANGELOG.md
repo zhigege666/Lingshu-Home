@@ -4,21 +4,32 @@ Changes describe user-visible behavior, deployment, interfaces, and maintenance.
 
 ## [Unreleased]
 
-### SQLite HTTP test setup
-
-- The document and profile HTTP fixtures now copy a freshly migrated, empty SQLite database into each test directory. This avoids repeating all migrations in the race suite. Startup checks, separate user setup, migration tests and the PostgreSQL path remain in place.
+## [0.4.0] - 2026-12-28
 
 ### Project memory in Library
 
 - **① User experience.** Choose a document source and project in Memory center or AI memory inbox. The pending count follows the selection. Home keeps same-named projects in different sources separate. Explicitly bind multiple working folders to share a project. Entries appear once under Active, Needs review or Retired. Follow evidence links in either direction and copy references or an AgentOS binding. Publishing still freezes a separate snapshot.
-- **② Developer experience.** Add browser-only scope, project, reference and inbox queries with exact source and project filters. Review checks the previewed document ID and revision. Recover a written entry after an index failure without adding it twice. [SQLite and PostgreSQL migration 024](docs/STORAGE.md#project-memory-migration-024) stores proposals and outcomes. Keep matching backups of the database and mounted originals.
-- **③ AI Agent experience.** Add `project_memory_list`, `project_memory_propose` and `project_memory_save` for a total of 104 tools, including 67 work tools. Refresh gateway discovery. [Give Codex only read and proposal access](docs/DOCUMENT_LIBRARY.md#connect-codex-through-gate). Home automatically saves exact facts and explicit decisions from simple same-source Markdown, ignores duplicates and leaves exceptions for review. Reads omit entries needing review by default. Direct writes retain their own permission. Only a dedicated Owner-issued service token can attest that a model replied. Attestation does not verify the reply’s contents.
+- **② Developer experience.** Add browser-only scope, project, reference and inbox queries with exact source and project filters. Review checks the previewed document ID and revision. Recover a written entry after an index failure without adding it twice. [SQLite and PostgreSQL migration 024](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/docs/STORAGE.md#project-memory-migration-024) stores proposals and outcomes. Keep matching backups of the database and mounted originals.
+- **③ AI Agent experience.** Add `project_memory_list`, `project_memory_propose` and `project_memory_save` for a total of 104 tools, including 67 work tools. Refresh gateway discovery.
+- **Codex access.** Give [Codex](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/docs/DOCUMENT_LIBRARY.md#connect-codex-through-gate) a dedicated space token with only `documents:read` and `documents:propose`. Expose only `document_sources_list`, `project_memory_list` and `project_memory_propose` to that client.
+- **Automatic checks.** Home saves facts and explicit decisions that match simple Markdown originals in the same source exactly, ignores duplicates and leaves exceptions for review. The check compares wording without judging factual accuracy. Reads omit entries needing review by default. Direct saves require both `documents:read` and `documents:write`. Retry an uncertain proposal with the same input and `requestId` to read its outcome.
+- **AgentOS run receipts.** Only a dedicated Owner-issued service token with explicit `documents:attest` permission can attest that a model replied. Even all-permission tokens exclude this action. Attestation does not verify the reply’s contents.
 
 ### Compact work cards and centered editing
 
-- **① User experience:** place the short item ID before the title in board cards, list rows and calendar agendas, removing its separate metadata line. Omit repeated project badges inside a single-project board. Open item, recurring-item, status and automation/execution details in centered dialogs at every desktop size; preserve the board width and scroll position. Item dialogs keep the heading and actions visible, separate content from properties, support maximize/restore, and offer Save and Save and close with `Ctrl/⌘+S` and `Ctrl/⌘+Enter`.
-- **② Developer experience:** reuse the existing Radix dialog and draft guards, removing the wide-screen drawer/aside branches and their layout squeezing. Restore keyboard focus after closing and after a successful save moves an item to another column. Add focused browser checks for four desktop sizes, keyboard focus, drafts, save outcomes and related dialogs; update existing modal assertions. No new dependency, timer, database migration or backend interface is introduced.
-- **③ AI Agent experience:** preserve short IDs, deep links, server-allocated creation IDs, `requestId` recovery, revision conflicts and claim protections. Save and close only exits after a confirmed write or a matching read-back; unresolved results and unsaved relation/collaboration edits remain visible. Stable action selectors and documented regression commands make the same flows reproducible.
+- **① User experience.** Place the short item ID before the title in board cards, list rows and calendar agendas, removing its separate metadata line. Omit repeated project badges inside a single-project board. Open item, recurring-item, status and automation/execution details in centered dialogs at every desktop size while preserving the board width and scroll position. Item dialogs keep the heading and actions visible, separate content from properties, support maximize/restore, and offer **Save item** (`Ctrl/⌘+S`) and **Save and close** (`Ctrl/⌘+Enter`).
+- **② Developer experience.** Reuse the existing Radix dialog and draft guards, removing the wide-screen drawer/aside branches and their layout squeezing. Restore keyboard focus after closing and after a successful save moves an item to another column. Add focused browser checks for four desktop sizes, keyboard focus, drafts, save outcomes and related dialogs. Update existing modal assertions. The dialog changes add no dependency, timer, database migration or backend interface.
+- **③ AI Agent experience.** Preserve short IDs, deep links, server-allocated creation IDs, `requestId` recovery, revision conflicts and claim protections. **Save and close** exits only after a confirmed write or a matching read-back. Unresolved results and unsaved relation/collaboration edits remain visible. Stable action selectors and documented regression commands make the same flows reproducible.
+
+### SQLite HTTP test setup
+
+- The document and profile HTTP fixtures now copy a freshly migrated, empty SQLite database into each test directory. This avoids repeating all migrations in the race suite. Startup checks, separate user setup, migration tests and the PostgreSQL path remain in place.
+
+### Upgrade from 0.3.2 and rollback
+
+1. Pause clients and external edits, stop Home and retain the 0.3.2 image or executable. Back up the complete database (including external PostgreSQL if used), data directory, instance keys, storage and deployment settings, document history, mounted Markdown originals and attachments as one consistent set.
+2. Start 0.4.0 with the same configuration and mounts. SQLite and PostgreSQL apply migration 024 on startup. It adds the candidate table and inbox index without editing mounted files. The database stores suggestions and outcomes. Accepted entries live in project Markdown. Confirm the running version, check existing Library and Work data and verify authenticated Home `tools/list` before refreshing Gate and client definitions.
+3. To return to 0.3.2, stop Home and preserve the newer database, files and configuration separately. Restore the whole pre-024 set before starting 0.3.2. The older application rejects migration 024. Changing the image tag alone cannot restore the data. Never edit migration records. If a development database has a different 024 checksum, keep it with its matching build and use a compatible pre-024 backup for this upgrade.
 
 ## [0.3.2] - 2026-11-15
 

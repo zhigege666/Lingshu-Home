@@ -1,6 +1,6 @@
 # 测试与验收
 
-## 项目记忆（Unreleased）
+## 项目记忆（0.4.0）
 
 在 `server` 目录运行专项测试。测试使用临时 SQLite、脱敏文件目录和回环 HTTP 服务。要覆盖 PostgreSQL，请只将 `LINGSHU_TEST_DOCUMENT_POSTGRES_URL` 指向允许创建和清理临时 schema 的专用测试库。未配置时相应分支跳过，单独记录两种数据库的结果。
 
@@ -19,7 +19,7 @@ go test ./internal/home -run '^TestProjectMemory' -count=1 -v
 node --test tests/project_memory_core.test.mjs tests/memory_inbox_core.test.mjs
 ```
 
-`tests/integrations_smoke.py` 对照完整工具名称集合检查发现结果、总数与去重后的数量。当前开发版预期 104 个工具，其中 67 个为事项工具。接入时还需检查 [Codex 专用连接](../docs/DOCUMENT_LIBRARY.md#connect-codex-through-gate)只开放目录查询、项目读取和投递，不允许直接编辑、人工审核或提交受信运行回执。
+`tests/integrations_smoke.py` 对照完整工具名称集合检查发现结果、总数与去重后的数量。0.4.0 预期 104 个工具，其中 67 个为事项工具。接入时还需检查 [Codex 专用连接](../docs/DOCUMENT_LIBRARY.md#connect-codex-through-gate)只开放目录查询、项目读取和投递，不允许直接编辑、人工审核或提交受信运行回执。
 
 ### 确认箱加入前的测试记录
 
@@ -29,7 +29,7 @@ node --test tests/project_memory_core.test.mjs tests/memory_inbox_core.test.mjs
 
 在仓库根目录运行 `node --test tests/project_memory_core.test.mjs`，17 项通过，覆盖项目绑定仅含四个标识、只读目录、跨项目及过期回读拒绝、异常标识拒绝、状态与类型及关键词组合筛选、中英文引用、修订号、项目名称和标识搜索、发布和改名提示、编辑与退役回读。模拟焦点事件，确认回读时新弹窗接管会取消请求，关闭后旧请求仍失效，同一弹窗内切焦不受影响。HTTP 复制测试模拟页面、Admin 弹窗、焦点转移、选区不完整、换行规范化和浏览器拒绝复制，核对未误触复制及临时元素清理，实际剪贴板行为需另行在浏览器验证。在已安装依赖的 `web` 目录运行 `npm --offline run build`，类型检查与生产构建通过。
 
-## 紧凑编号与居中事项弹窗：Unreleased
+## 紧凑编号与居中事项弹窗（0.4.0）
 
 ### ① 用户体验
 

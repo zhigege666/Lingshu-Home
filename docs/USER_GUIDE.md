@@ -700,7 +700,7 @@ Use [API.md](API.md) for field contracts and limits, [INTEGRATIONS.md](INTEGRATI
 
 ## File-backed document library
 
-**Project memory (Unreleased).** In **Library → Memory center** or **AI memory inbox**, choose the source from **All document sources** first, then the project from **All projects**. Switching sources clears the project. Switching spaces clears both filters. Both views keep the same selection. The count of pending suggestions follows it, even while you search or browse history. Projects with suggestions but no saved entries can appear in the selector before they appear in Memory center.
+**Project memory (0.4.0).** In **Library → Memory center** or **AI memory inbox**, choose the source from **All document sources** first, then the project from **All projects**. Switching sources clears the project. Switching spaces clears both filters. Both views keep the same selection. The count of pending suggestions follows it, even while you search or browse history. Projects with suggestions but no saved entries can appear in the selector before they appear in Memory center.
 
 **Choose which folders share memory.** Suppose one space has two document sources, Work and Personal. Their projects can both use the key `catalog` without sharing memory. In Personal, `garden` has a separate document too. To share Work’s catalog memory across two local working folders, explicitly bind both to the same space, source and project key. Matching folder or project names alone have no effect. See [how to check a binding](DOCUMENT_LIBRARY.md#choose-a-project).
 
