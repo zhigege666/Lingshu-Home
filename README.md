@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/zhigege666/Lingshu-Home/v0.4.0/web/src/assets/lingshu-home-logo.svg" alt="Lingshu-Home logo" width="80" height="80">
+<img src="https://raw.githubusercontent.com/zhigege666/Lingshu-Home/v0.5.0/web/src/assets/lingshu-home-logo.svg" alt="Lingshu-Home logo" width="80" height="80">
 
 # Lingshu-Home
 
@@ -9,6 +9,12 @@
 Maintain your links, import browser bookmarks, and compose your homepage from data sources, panels, layouts, and themes. Home provides its own admin interface, accounts, database, HTTP API, and MCP endpoint. Other services connect through optional integrations.
 
 The jade folded-house logo is shared throughout the Web interface. [Brand assets, usage and provenance](docs/BRANDING.md) cover the scalable SVG, browser icons and touch icon.
+
+## New in 0.5.0
+
+**Find project evidence.** Clients can read current entries first, then search a topic or version under `30-项目/<folder>/` in the same source. Home separates current memory, statements that can be checked, and paths to investigate. A configured assistant can cite the original in its proposal without asking you to paste it. See [Find project evidence](docs/DOCUMENT_LIBRARY.md#find-project-evidence).
+
+**Keep the history when an original changes.** The old entry leaves default results. When the assistant pins a new revision of the same original for the same topic, Home can retire the unchanged, automatically verified entry and record its successor in one save. The **Library → AI memory inbox** keeps exceptions such as conflicting sources or known rollbacks for review. Read and propose permissions still suffice. Refresh the existing tool definitions in Gate after upgrading. See the [0.5.0 changelog](CHANGELOG.md#050---2026-12-28).
 
 ## New in 0.4.0
 
@@ -76,7 +82,7 @@ Use the webpage for normal configuration. Startup flags remain optional defaults
 
 The existing `space_current.contextVersion=1` contract is retained; collaboration reports its own version.
 
-Enable collaboration in **MCP and access tokens**. It defaults off and is independent of workflow guidance. Before the first webpage save, `LINGSHU_MCP_COLLABORATION_ENABLED` / `--mcp-collaboration-enabled` supplies the startup default. Enabling it requires adapted MCP/Bearer clients to supply session/claim context for item mutations. Turning it off prevents new sessions/claims while retaining unresolved-claim protection and cleanup. Existing credentials keep their grants; the 0.4.0 catalog has **104 tools, including 67 work tools**. Refresh Gate definitions when upgrading from an older Home version; pass Home session IDs inside tool arguments, not Gate routing `session_id`. Changing these webpage switches does not change tool schemas or require catalog publication. See the [collaboration contract](docs/WORK_COLLABORATION.md) and [0.2.4 changelog](CHANGELOG.md#024---2026-11-14).
+Enable collaboration in **MCP and access tokens**. It defaults off and is independent of workflow guidance. Before the first webpage save, `LINGSHU_MCP_COLLABORATION_ENABLED` / `--mcp-collaboration-enabled` supplies the startup default. Enabling it requires adapted MCP/Bearer clients to supply session/claim context for item mutations. Turning it off prevents new sessions/claims while retaining unresolved-claim protection and cleanup. Existing credentials keep their grants; the 0.5.0 catalog has **104 tools, including 67 work tools**. Refresh Gate definitions when upgrading from an older Home version; pass Home session IDs inside tool arguments, not Gate routing `session_id`. Changing these webpage switches does not change tool schemas or require catalog publication. See the [collaboration contract](docs/WORK_COLLABORATION.md) and [0.2.4 changelog](CHANGELOG.md#024---2026-11-14).
 
 ### Included from 0.2.3
 
@@ -161,7 +167,7 @@ Version 0.0.2 restores the spacing around shared form notices and explains the f
 
 ## Quick start
 
-These instructions target **[0.4.0](VERSION)** and **Linux amd64 (x86-64)**. Use **[Release v0.4.0](https://github.com/zhigege666/Lingshu-Home/releases/tag/v0.4.0)** for the Linux executable, Docker image archive, source and checksums. Choose one installation below; all support embedded SQLite without an external database or other Home service. A new unconfigured instance confirms its storage choice in the browser.
+These instructions target **[0.5.0](VERSION)** and **Linux amd64 (x86-64)**. Use **[Release v0.5.0](https://github.com/zhigege666/Lingshu-Home/releases/tag/v0.5.0)** for the Linux executable, Docker image archive, source and checksums. Choose one installation below; all support embedded SQLite without an external database or other Home service. A new unconfigured instance confirms its storage choice in the browser.
 
 ### Docker image
 
@@ -179,17 +185,17 @@ docker run -d --name lingshu-home \
   ghcr.io/zhigege666/lingshu-home:latest
 ```
 
-`latest` follows the highest verified stable release; prereleases are excluded. To stay on this specific release, use `ghcr.io/zhigege666/lingshu-home:0.4.0` instead. A moving tag does not update a running container: review the release notes, back up data, then pull and recreate it to upgrade.
+`latest` follows the highest verified stable release; prereleases are excluded. To stay on this specific release, use `ghcr.io/zhigege666/lingshu-home:0.5.0` instead. A moving tag does not update a running container: review the release notes, back up data, then pull and recreate it to upgrade.
 
 Open **http://127.0.0.1:5180** on the Docker host. The named volume `lingshu-home-data` retains the database, saved storage selection, instance keys and assets when the container is replaced. The image runs as UID/GID `10001:10001`; a custom bind mount at `/data` must be writable by that identity. To check startup, run `docker logs --tail=100 lingshu-home`.
 
 ### Linux amd64 release
 
-Download `Lingshu-Home-0.4.0-linux-amd64.tar.gz` from the release, then extract and run it from its directory. Go and Node.js are not required:
+Download `Lingshu-Home-0.5.0-linux-amd64.tar.gz` from the release, then extract and run it from its directory. Go and Node.js are not required:
 
 ```bash
-tar -xzf Lingshu-Home-0.4.0-linux-amd64.tar.gz
-cd Lingshu-Home-0.4.0-linux-amd64
+tar -xzf Lingshu-Home-0.5.0-linux-amd64.tar.gz
+cd Lingshu-Home-0.5.0-linux-amd64
 ./lingshu-home --language en --data-dir "$HOME/.local/share/lingshu-home"
 ```
 
@@ -219,6 +225,10 @@ Setup, sign-in, the homepage, Admin and the optional example bookmarks share the
 
 For the Docker command above, use `docker stop lingshu-home` and `docker start lingshu-home`; its stop timeout is 30 seconds. For the Linux foreground process, press `Ctrl+C` and wait for it to exit. Neither procedure requires deleting data.
 
+**Upgrade from 0.4.0 to 0.5.0**
+
+Back up the database, data directory, keys, configuration and mounted originals together. Keep the existing mounts. This release adds no database migration. Refresh gateway tool definitions, then check project queries and evidence links. Before rollback, pause writes and preserve post-upgrade data. Running 0.4.0 again leaves accepted changes in place. To undo those changes, restore the database and originals from the same snapshot.
+
 **Upgrade from 0.3.2 to 0.4.0**
 
 1. **Back up.** Pause Agents, clients and external file edits. Stop Home and retain the 0.3.2 image or executable. Back up the complete database (including external PostgreSQL if used), data directory, saved storage selection, instance keys, document history, deployment settings, mounted Markdown originals and attachments as one consistent set.
@@ -245,7 +255,7 @@ In **Page options → Adjust layout → Add → Document activity**, add Documen
 
 Since 0.0.5, **Library** is available beside Home: bookmarks with optional Markdown usage notes, and existing file-backed Markdown directories with reading/editing, source/folder filters, content search, tags, bookmark relations, conflict checks and recovery history. **Admin → Document directories** connects multiple directories to one space; a directory has one managing space. Connections default to read-only and new files remain unpublished until explicitly published.
 
-Configure the container-directory allowlist with `LINGSHU_DOCUMENT_ROOTS='["/documents/notes","/documents/projects"]'` and mount the existing host directories separately from `/data`. [compose.documents.yaml](compose.documents.yaml) supplies a two-directory example without creating missing host paths. See the [complete document-library guide](docs/DOCUMENT_LIBRARY.md) for Docker/Unraid setup, ownership, API/MCP, source restrictions, backup and migration **008**. The **0.4.0** image and Linux release retain these library and HTTPS features. The supplied Compose files build the matching source checkout; image installations can add the same mounts and environment settings to their existing deployment.
+Configure the container-directory allowlist with `LINGSHU_DOCUMENT_ROOTS='["/documents/notes","/documents/projects"]'` and mount the existing host directories separately from `/data`. [compose.documents.yaml](compose.documents.yaml) supplies a two-directory example without creating missing host paths. See the [complete document-library guide](docs/DOCUMENT_LIBRARY.md) for Docker/Unraid setup, ownership, API/MCP, source restrictions, backup and migration **008**. The **0.5.0** image and Linux release retain these library and HTTPS features. The supplied Compose files build the matching source checkout; image installations can add the same mounts and environment settings to their existing deployment.
 
 Optional direct HTTPS uses `LINGSHU_TLS_CERT_FILE` and `LINGSHU_TLS_KEY_FILE`; configure both or neither. Invalid certificates fail startup without falling back to HTTP. [compose.tls.yaml](compose.tls.yaml) and the [transport encryption guide](docs/TRANSPORT_SECURITY.md) cover direct TLS and reverse proxies. `LINGSHU_SECURE_COOKIES` still controls cookie transport and does not itself turn on HTTPS. A network-mounted NAS needs its own encrypted transport; raw Markdown stays compatible with external editors.
 
@@ -298,11 +308,11 @@ Earlier Classic, admin and preview captures remain available as historical examp
 The commands in this section require a source checkout, not the extracted Linux executable bundle. Get the release source with Git:
 
 ```bash
-git clone --branch v0.4.0 --depth 1 https://github.com/zhigege666/Lingshu-Home.git
+git clone --branch v0.5.0 --depth 1 https://github.com/zhigege666/Lingshu-Home.git
 cd Lingshu-Home
 ```
 
-That checkout pins **0.4.0**, including project memory, the AI memory inbox, compact work cards, centered dialogs, consistent work navigation, the reusable test catalog, work query/mutation optimizations, short card IDs, request-key creation recovery, planning and execution tools, recurring work, date filters, optional Agent sessions/claims/handoffs, profile-based browser preferences, iteration-aware MCP guidance, unified application headers, optional Library/Work modules and work activity history. Dynamic states, editable access tokens, resource references, account features, Library and HTTPS remain included.
+That checkout pins **0.5.0**, including automatic evidence discovery, project memory, the AI memory inbox, compact work cards, centered dialogs, consistent work navigation, the reusable test catalog, work query/mutation optimizations, short card IDs, request-key creation recovery, planning and execution tools, recurring work, date filters, optional Agent sessions/claims/handoffs, profile-based browser preferences, iteration-aware MCP guidance, unified application headers, optional Library/Work modules and work activity history. Dynamic states, editable access tokens, resource references, account features, Library and HTTPS remain included.
 
 ### Build a Docker image from the checkout
 
@@ -351,7 +361,7 @@ The background helper is for Linux development and identifies the process it sta
 
 ### Runtime configuration and language
 
-These options apply to **0.4.0**. A new instance can choose its language once at startup or on the first-run page; a saved choice takes precedence.
+These options apply to **0.5.0**. A new instance can choose its language once at startup or on the first-run page; a saved choice takes precedence.
 
 | Variable | Default / meaning |
 | --- | --- |
@@ -406,7 +416,7 @@ Link/category pagination limits mounted rows while retaining the current authori
 
 The component/source iteration adds a [public template import and data contract](docs/COMPONENTS.md). A template can configure an installed renderer; it does not execute a webpage or install remote JavaScript. Calendar, weather, metric and status sources keep one bounded latest snapshot, and an empty polling schedule has no periodic wakeup. Chinese and English setup packs contain different curated links; Setup chooses the matching collection automatically from the saved instance language.
 
-**Page options → Adjust layout → Add → Dashboard presets** provides Personal overview, Service operations and Data summary layouts. Choose compatible existing sources for the components you want, or explicitly skip a component. Applying a preset replaces the component layout in the unsaved draft while retaining the current theme, page content and valid navigation sources; **Save page** persists it. Presets do not start collectors or insert example values. [Preset layouts and integration guide](docs/DASHBOARDS.md) · [Versioned data examples](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/examples/dashboard-data/README.md).
+**Page options → Adjust layout → Add → Dashboard presets** provides Personal overview, Service operations and Data summary layouts. Choose compatible existing sources for the components you want, or explicitly skip a component. Applying a preset replaces the component layout in the unsaved draft while retaining the current theme, page content and valid navigation sources; **Save page** persists it. Presets do not start collectors or insert example values. [Preset layouts and integration guide](docs/DASHBOARDS.md) · [Versioned data examples](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/examples/dashboard-data/README.md).
 
 Two extension types are part of the contract: typed panel renderers and full-page themes. Installing arbitrary third-party theme packages, knowledge-base connectors, and general real-time adapters are future work. The admin and login pages remain host-owned interfaces.
 
@@ -450,17 +460,17 @@ cd server
 go test ./...
 ```
 
-The HTTP runner exercises fresh disposable instances and a real process restart. It refuses existing initialized databases and non-loopback targets. Go provider suites use nine distinct fresh PostgreSQL databases through `LINGSHU_TEST_POSTGRES_URL`, `LINGSHU_TEST_INTEGRATIONS_POSTGRES_URL`, `LINGSHU_TEST_ICONS_POSTGRES_URL`, `LINGSHU_TEST_COMPONENTS_POSTGRES_URL`, `LINGSHU_TEST_COMPONENT_MIGRATION_POSTGRES_URL`, `LINGSHU_TEST_NAVIGATION_POSTGRES_URL`, `LINGSHU_TEST_DOCUMENT_POSTGRES_URL`, `LINGSHU_TEST_BOOKMARK_CONTEXT_POSTGRES_URL` and `LINGSHU_TEST_STORAGE_POSTGRES_URL`. These include component, navigation, document, bookmark-context and storage/profile groups; document migrations 008/009 have preservation and rollback cases for both providers; language and migration 007 cases use isolated schemas in the icon test database. HTTP acceptance uses its own databases. An unset PostgreSQL variable skips its suite and is not a passing provider check. See [test instructions and coverage](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/tests/README.md) and [provider isolation](docs/STORAGE.md#provider-validation).
+The HTTP runner exercises fresh disposable instances and a real process restart. It refuses existing initialized databases and non-loopback targets. Go provider suites use nine distinct fresh PostgreSQL databases through `LINGSHU_TEST_POSTGRES_URL`, `LINGSHU_TEST_INTEGRATIONS_POSTGRES_URL`, `LINGSHU_TEST_ICONS_POSTGRES_URL`, `LINGSHU_TEST_COMPONENTS_POSTGRES_URL`, `LINGSHU_TEST_COMPONENT_MIGRATION_POSTGRES_URL`, `LINGSHU_TEST_NAVIGATION_POSTGRES_URL`, `LINGSHU_TEST_DOCUMENT_POSTGRES_URL`, `LINGSHU_TEST_BOOKMARK_CONTEXT_POSTGRES_URL` and `LINGSHU_TEST_STORAGE_POSTGRES_URL`. These include component, navigation, document, bookmark-context and storage/profile groups; document migrations 008/009 have preservation and rollback cases for both providers; language and migration 007 cases use isolated schemas in the icon test database. HTTP acceptance uses its own databases. An unset PostgreSQL variable skips its suite and is not a passing provider check. See [test instructions and coverage](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/tests/README.md) and [provider isolation](docs/STORAGE.md#provider-validation).
 
 Every change set maintains the changelog and relevant public documentation. **Every release must update both `README.md` and `README.zh-CN.md` and its dated `CHANGELOG.md` section**, including the current version, download/source links, image pin, visible changes and upgrade guidance. The release gate checks both READMEs and the changelog against the preceding release; GitHub release notes come from the same dated entry. `VERSION` is the only manually maintained product version. Build outputs and release tags derive from it. Release descriptions come from the matching dated changelog entry, and release automation requires the application validation gates before publication. Creating or pushing a tag is a separate release action.
 
 Private design documents and visual explorations are excluded from Git, Docker contexts, frontend resources, and release artifacts. Public API and deployment documentation are maintained in `docs/`.
 
-Tailwind class discovery is explicitly limited to `web/src`. Build-output directories, public assets and private documents do not influence generated styles. Source-file counts, output identity checks and browser timings belong to the specific run recorded in [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/tests/README.md) and [PERFORMANCE.md](docs/PERFORMANCE.md), rather than a standing performance promise.
+Tailwind class discovery is explicitly limited to `web/src`. Build-output directories, public assets and private documents do not influence generated styles. Source-file counts, output identity checks and browser timings belong to the specific run recorded in [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/tests/README.md) and [PERFORMANCE.md](docs/PERFORMANCE.md), rather than a standing performance promise.
 
 ### Historical verification
 
-The following paragraph records the earlier visual-editor/icon development iteration. See the release-specific verification record for the scope of 0.4.0 checks.
+The following paragraph records the earlier visual-editor/icon development iteration. See the release-specific verification record for the scope of 0.5.0 checks.
 
 The earlier visual editor passed eight real browser workflows in each interface language, including a deliberate save, full reload and revision-checked restoration. Icon import, persistence, reference protection and invalid-pack rollback passed in both languages; website retrieval and a repeat cache hit were verified against the TypeScript website. GitHub lookup still timed out in the validation environment. SQLite, isolated PostgreSQL databases and the Docker runtime were also checked; see the [verification record](https://github.com/zhigege666/Lingshu-Home/blob/v0.0.1/tests/README.md) for each result's scope. The [performance report](docs/PERFORMANCE.md) compares the development build with its predecessor using twelve fresh desktop browser contexts. Earlier interface checks are retained as historical evidence.
 
@@ -484,10 +494,10 @@ The earlier visual editor passed eight real browser workflows in each interface 
 | Sources, external pushes, MCP, GitHub Traffic | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) |
 | Components, calendar/weather, template import and data contracts | [docs/COMPONENTS.md](docs/COMPONENTS.md) |
 | Icon libraries, formats and website cache | [docs/ICONS.md](docs/ICONS.md) |
-| Test instructions | [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/tests/README.md) |
+| Test instructions | [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/tests/README.md) |
 | Changes | [CHANGELOG.md](CHANGELOG.md) |
-| Contribution rules | [AGENTS.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/AGENTS.md) |
-| Bundled icon sources | [assets/icons/manifest.json](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/assets/icons/manifest.json) |
+| Contribution rules | [AGENTS.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/AGENTS.md) |
+| Bundled icon sources | [assets/icons/manifest.json](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/assets/icons/manifest.json) |
 | Versioning and releases | [docs/RELEASING.md](docs/RELEASING.md) |
 | Third-party notices | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 

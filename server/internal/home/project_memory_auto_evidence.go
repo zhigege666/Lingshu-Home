@@ -105,7 +105,7 @@ func inspectMemoryEvidence(body, key string) ([]memoryEvidenceBlock, string) {
 		case "范围", "条件", "限制":
 			return nil, "needs_evidence"
 		}
-		if topic == key || heading == key {
+		if key != "" && (topic == key || heading == key) {
 			if seen {
 				return nil, "conflict"
 			}
@@ -118,15 +118,12 @@ func inspectMemoryEvidence(body, key string) ([]memoryEvidenceBlock, string) {
 
 // 除开可选的文档标题，整篇必须由独立的「标题：完整陈述」或「## 标题」与唯一段落构成。
 // 匹配后仍须检查余下结构，防止丢失没有标签的附加条件、例外或补充说明。
-func matchProjectMemoryEvidence(entry projectMemoryEntry, body string) string {
-	if entry.Kind == "question" || memoryInstruction(entry.Title) || memoryInstruction(entry.Content) {
-		return "needs_evidence"
-	}
-	blocks, reason := inspectMemoryEvidence(body, normalizedProjectMemoryText(entry.Title))
+func projectMemoryStatements(body, key string) ([]projectMemoryDraft, string) {
+	blocks, reason := inspectMemoryEvidence(body, key)
 	if reason != "" {
-		return reason
+		return nil, reason
 	}
-	matched := false
+	var items []projectMemoryDraft
 	for i := 0; i < len(blocks); i++ {
 		block := blocks[i]
 		if block.level == 1 {
@@ -137,7 +134,7 @@ func matchProjectMemoryEvidence(entry projectMemoryEntry, body string) string {
 		if block.level == 2 {
 			i++
 			if i >= len(blocks) || blocks[i].level != 0 || i+1 < len(blocks) && blocks[i+1].level == 0 {
-				return "needs_evidence"
+				return nil, "needs_evidence"
 			}
 			content = blocks[i].text
 			if !decision {
@@ -147,15 +144,30 @@ func matchProjectMemoryEvidence(entry projectMemoryEntry, body string) string {
 			var ok bool
 			title, content, ok = splitMemoryLabel(title)
 			if !ok {
-				return "needs_evidence"
+				return nil, "needs_evidence"
 			}
 		}
-		if title == entry.Title && content == entry.Content && decision == (entry.Kind == "decision") {
-			matched = true
+		kind := "fact"
+		if decision {
+			kind = "decision"
 		}
+		items = append(items, projectMemoryDraft{Title: title, Content: content, Kind: kind})
 	}
-	if matched {
-		return "verified_document"
+	return items, ""
+}
+
+func matchProjectMemoryEvidence(entry projectMemoryEntry, body string) string {
+	if entry.Kind == "question" || memoryInstruction(entry.Title) || memoryInstruction(entry.Content) {
+		return "needs_evidence"
+	}
+	items, reason := projectMemoryStatements(body, normalizedProjectMemoryText(entry.Title))
+	if reason != "" {
+		return reason
+	}
+	for _, item := range items {
+		if item.Title == entry.Title && item.Content == entry.Content && item.Kind == entry.Kind {
+			return "verified_document"
+		}
 	}
 	return "needs_evidence"
 }

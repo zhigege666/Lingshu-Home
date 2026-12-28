@@ -831,13 +831,13 @@ Filesystem reads/scans are separated from database transactions; original-file m
 
 Each entry has `{id,kind,title,content,source,state}` and optionally `evidenceDocumentId` (32 lowercase hex characters), `evidenceRevision` (64 lowercase hex characters) and `reviewOn` (UTC date, `YYYY-MM-DD`). Evidence must be an indexed ordinary document in the same space and source, with the same current and indexed revision. For edits or manual acceptance, omit the evidence pair or date to preserve the corresponding values. Send both evidence fields as empty strings to unlink, or an empty date to clear it. A missing or stale target raises `404 project_memory_evidence_missing` or `409 project_memory_evidence_changed`. Unchanged retirement is allowed even with stale evidence.
 
-`checks` maps returned active or recovery-pending entry IDs to `{issues,documentTitle?}`. A visible linked document can have `issues:[]`. An unavailable document contributes no title. The MCP `project_memory_list` response exposes the same optional map at the top level and hides flagged entries by default. Use `includeReview:true` for inspection. Checks run across the whole project before any search, type filter or pagination.
+`checks` maps returned active or recovery-pending entry IDs to `{issues,documentTitle?}`. A visible linked document can have `issues:[]`. An unavailable document contributes no title. The MCP `project_memory_list` response exposes the same optional map at the top level and hides flagged entries by default. Use `includeReview:true` for inspection. Checks run across the whole project before any search, type filter or pagination. On MCP, `q` with `evidenceFolder` adds [separate project evidence](DOCUMENT_LIBRARY.md#find-project-evidence). It does not change the HTTP entry list. A verified proposal for the same topic and a new revision of the same document can retire its predecessor and append the new entry in one save. The accepted status still identifies the current entry at the time of acceptance.
 
 | Issue | Trigger |
 | --- | --- |
 | `expired` | The current UTC date is on or after `reviewOn`. |
 | `conflict` | Active entries with the same title differ in kind or content. Comparison lowercases titles and content and collapses whitespace. |
-| `evidence_changed` | The evidence revision changed or differs from the index. |
+| `evidence_changed` | The evidence revision changed or differs from the index, or a linked original moved from its recorded `30-项目/` path. |
 | `evidence_missing` | The linked document is missing, inaccessible or no longer eligible. |
 | `pending_recovery` | The file contains the reserved entry UUID of a pending or manually ignored suggestion. Default memory reads, comparisons and reverse links exclude that entry. Only a pending suggestion can be confirmed in the inbox. |
 

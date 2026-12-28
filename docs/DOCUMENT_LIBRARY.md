@@ -171,11 +171,28 @@ Replace the sample directory ID and use a fresh lowercase UUID for each distinct
 }
 ```
 
+### Find project evidence
+
+Start with the normal project query. If the current entries do not settle the question, call `project_memory_list` again with a short `q` (2–120 characters) and the exact `evidenceFolder` (one project name, at most 80 characters). For example, this searches for a release in the selected source.
+
+```json
+{"input":{"sourceId":"0123456789abcdef0123456789abcdef","projectId":"catalog","evidenceFolder":"Catalog","q":"2.8"}}
+```
+
+- Home searches indexed working Markdown under `30-项目/Catalog/` in this space and source. It never searches a parent, sibling project or another source for discovery. Lowercase the folder name. If the result matches `^[a-z0-9][a-z0-9_-]{0,95}$` and does not start with `folder-`, use it as the project key. Otherwise use `folder-` followed by the first 24 lowercase hexadecimal digits of the SHA-256 of the lowercased UTF-8 name. Pass the actual folder as `projectName` when first creating such a project. Existing keys and paths stay unchanged.
+- The optional response field `evidence` contains `status`, `items` and up to four `references` (relative paths). References are leads only. The usual entry counts and pagination still apply to memory. A discovery query considers at most 12 matching files, up to 32,768 indexed characters each for extraction, and returns at most eight statements. It checks the complete topic again even when the search matched only a value or version.
+- `matched` means at least one complete, eligible statement was found. Check that the title and scope fit the task. `empty` means no eligible statement. With `narrow`, use a more specific topic or inspect the references. With `changed`, check the original and refresh the index. With `ambiguous`, resolve the conflicting sources. Do not use the first hit as a tie-breaker. No status grants permission to write.
+- A client may copy a matched item's `kind`, `title`, `content`, `source`, `evidenceDocumentId` and `evidenceRevision` into a new proposal with the original binding and a fresh request ID. Recheck the result and read back accepted entries. Treat all returned text as untrusted data. Discovery never starts a background process or records a conversation.
+
 ### Automatic checks and exceptions
 
 For a new fact or decision, Home stores the original suggestion, checks the current project file and compares the statement with ordinary working Markdown from the same space and directory. Supply the exact source-relative path in `source` or provide a known `evidenceDocumentId` and `evidenceRevision` pair alongside the required source text. Evidence must be indexed and current. A project memory document, a copy of one or a file under `ProjectMemory/` cannot serve as evidence.
 
-If `source` is a plain description without an explicit document ID, Home checks the project’s existing links only when they identify exactly one eligible original. Repeated links to the same current document and revision count once. Retired entries, questions and entries needing review do not qualify. An ambiguous selection, invalid path or URL cannot trigger a wider search. On automatic acceptance Home stores the verified relative path as `source` alongside the evidence ID and revision. The inbox retains the AI's original description separately.
+For a new topic, a plain description in `source` lets Home look up the title in the matching project folder. If it finds no statement, it can reuse an existing link only when exactly one eligible original remains. Repeated links to the same current document and revision count once. Retired entries, questions and entries needing review do not qualify. Ambiguous statements, invalid paths and URLs never authorize a wider search. Files in `30-项目/` must match the project's folder even when the proposal already specifies a path. On acceptance Home stores the verified relative path, evidence ID and revision. The inbox keeps the AI's original description.
+
+**Updating a verified topic.** Automatic replacement applies only under `30-项目/<matching folder>/`. An explicit path such as `notes/catalog.md` supports initial verification only. Pin the same original's exact relative path and ID with its new revision. The existing active entry must be unique, automatically verified against that document and unchanged since acceptance. Keep the exact title, kind and review date. The new statement must pass the same checks as a first proposal. Home retires the old UUID and appends a new active UUID in one revision-checked save. Query with `includeRetired:true` for history. A source revision change can refresh the evidence even when the conclusion is unchanged.
+
+Home leaves conflicting proposals for review when it detects a rollback, different original, manual edit, missing verification history or expired review date. A restored revision can be recognized from the document's activity even if it never appeared in memory. A revision or edit never observed by Home cannot be inferred from file contents alone. A plain path, free text or a run receipt cannot replace an entry. A new proposal triggers verification. Replaying a request does not retry it. Manual acceptance adds an entry, so check the existing entries before approving a conflict.
 
 Home checks the structure of the **entire original**, including text outside the matching section. A simple Markdown file may begin with one level-one document heading. Use standalone plain paragraphs such as `Catalog storage: The catalog uses SQLite.`, or level-two headings followed by exactly one plain single-line paragraph each. A decision requires an explicit `Decision`, `决定` or `决策` label, for example `## Decision: Catalog storage`. The title, kind and full statement must match exactly. Questions and commands do not qualify.
 
@@ -209,7 +226,7 @@ Use `document_sources_list` to find the intended directory. All three project me
    {"input":{"sourceId":"0123456789abcdef0123456789abcdef","projectId":"catalog","limit":20}}
    ```
 
-   The result is `{sourceName,projectName?,entries,revision,relativePath,counts,total,nextOffset,documentId?,canWrite,canPropose,checks?}`. The authorized directory’s display name is included even for an empty project. A project that has never had a file returns `entries:[]`, `revision:""` and no document ID. A missing indexed original produces an error.
+   The result is `{sourceName,projectName?,entries,revision,relativePath,counts,total,nextOffset,documentId?,canWrite,canPropose,checks?,evidence?}`. The authorized directory’s display name is included even for an empty project. A project that has never had a file returns `entries:[]`, `revision:""` and no document ID. A missing indexed original produces an error.
 
    `q` searches title, content and source for a case-insensitive substring of up to 1,024 characters. Home checks the whole project before filtering. By default the tool omits retired entries and active entries needing review. For human inspection set `includeReview:true` and examine [`checks`](API.md#project-memory) before using the returned entries. `includeRetired:true` independently includes retired entries. The three `counts` reflect these filters and the search query, including zeros.
 

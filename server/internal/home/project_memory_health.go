@@ -146,16 +146,19 @@ func (a *App) validateProjectMemoryEvidence(r *Request, source *DocumentSource, 
 	if entry.EvidenceDocumentID == "" {
 		return nil
 	}
-	_, err := a.readProjectMemoryEvidence(r, source, entry.EvidenceDocumentID, entry.EvidenceRevision, "")
+	doc, err := a.readProjectMemoryEvidence(r, source, entry.EvidenceDocumentID, entry.EvidenceRevision, "")
+	if err == nil && strings.HasPrefix(entry.Source, "30-项目/") && doc.RelativePath != entry.Source {
+		return &APIError{Status: 409, Code: "project_memory_evidence_changed", Message: "The evidence path changed. Check the original before confirming."}
+	}
 	return err
 }
 
 type projectMemoryEvidenceState struct {
-	title, revision string
-	stale           bool
+	title, revision, path string
+	stale                 bool
 }
 
-// 关联同一份资料的所有条目共用一次原件读取。只保留标题和修订，不在检查结果中留存正文。
+// 关联同一份资料的所有条目共用一次原件读取。只保留标题、修订和路径，不在检查结果中留存正文。
 func (a *App) projectMemoryEvidenceStates(ctx context.Context, spaceID, sourceID string, ids []string, live bool) (map[string]projectMemoryEvidenceState, error) {
 	states := make(map[string]projectMemoryEvidenceState, len(ids))
 	for batch := range slices.Chunk(ids, 256) {
@@ -177,7 +180,7 @@ func (a *App) projectMemoryEvidenceStates(ctx context.Context, spaceID, sourceID
 				}
 				doc.Title = strings.Clone(doc.Title)
 			}
-			states[doc.ID] = projectMemoryEvidenceState{doc.Title, doc.Revision, indexed != doc.Revision}
+			states[doc.ID] = projectMemoryEvidenceState{title: doc.Title, revision: doc.Revision, path: doc.RelativePath, stale: indexed != doc.Revision}
 		}
 	}
 	return states, ctx.Err()
@@ -294,7 +297,7 @@ func projectMemoryChecks(entries []projectMemoryEntry, evidence map[string]proje
 				check.Issues = append(check.Issues, "evidence_missing")
 			} else {
 				check.DocumentTitle = doc.title
-				if doc.stale || doc.revision != entry.EvidenceRevision {
+				if doc.stale || doc.revision != entry.EvidenceRevision || strings.HasPrefix(entry.Source, "30-项目/") && doc.path != entry.Source {
 					check.Issues = append(check.Issues, "evidence_changed")
 				}
 			}

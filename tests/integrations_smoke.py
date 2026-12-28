@@ -227,6 +227,8 @@ def run(base):
     require(len(registered_tools) == len(tools) == len(expected_tools) and tools == expected_tools,
             "MCP tool catalog must contain exactly the unique contracted names.")
     proposal = next(tool for tool in registered_tools if tool["name"] == "project_memory_propose")
+    require(proposal["annotations"].get("destructiveHint", True) and proposal["annotations"].get("idempotentHint"),
+            "A proposal may retire an old entry, and the same request must be replay-safe.")
     proposal_input = proposal["inputSchema"]["properties"]["input"]
     variants = proposal_input["oneOf"]
     require(set(proposal_input["required"]) == {"sourceId", "projectId", "requestId"}

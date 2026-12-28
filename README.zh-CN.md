@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/zhigege666/Lingshu-Home/v0.4.0/web/src/assets/lingshu-home-logo.svg" alt="Lingshu-Home 标识" width="80" height="80">
+<img src="https://raw.githubusercontent.com/zhigege666/Lingshu-Home/v0.5.0/web/src/assets/lingshu-home-logo.svg" alt="Lingshu-Home 标识" width="80" height="80">
 
 # Lingshu-Home
 
@@ -9,6 +9,12 @@
 在 Home 中维护链接、导入浏览器书签，并用数据源、组件、布局与主题拼装首页。项目提供自己的后台、账号、数据库、HTTP API 与 MCP 接口，其他服务通过可选集成接入。
 
 Web 界面统一使用玉绿色折带房屋 Logo。[品牌资产、用法与来源](docs/BRANDING.md)记录原生 SVG、浏览器图标和触屏图标。
+
+## 0.5.0 新变化
+
+**项目记忆自动找依据。** 客户端先按项目查已有结论。内容不足时，可用主题词或版本号在同一文档源的 `30-项目/<目录>/` 查找独立原件。Home 分开返回当前记忆、可核对的陈述与文件线索。配置好的 AI 客户端能引用已找到的原件来提议，无需用户每次粘贴全文。详见[检索与核验规则](docs/DOCUMENT_LIBRARY.md#find-project-evidence)。
+
+**同一份原件有新版时怎么办。** 旧结论先从默认查询中移出。已有条目来自自动核验且未被人工修改，新提议又锁定了同一原件的同题新修订时，Home 可以在一次保存中将旧值转入历史并录入新值。不同来源、已知回退或冲突交给 **资料库 → AI 记忆确认箱**。客户端仍只需查询和提议权限。升级后刷新 Gate 中已有工具的定义，详见 [0.5.0 更新记录](CHANGELOG.md#050---2026-12-28)。
 
 ## 0.4.0 新变化
 
@@ -76,7 +82,7 @@ Web 界面统一使用玉绿色折带房屋 Logo。[品牌资产、用法与来�
 
 既有 `space_current.contextVersion=1` 契约保持不变，协作字段单独版本化。
 
-在 **MCP 与访问令牌** 页面开启协作，默认关闭，与工作流指导独立。首次网页保存前，`LINGSHU_MCP_COLLABORATION_ENABLED`／`--mcp-collaboration-enabled` 提供启动默认值。开启后，MCP／Bearer 客户端须为事项修改提供会话与认领上下文；关闭后停止新登记／认领，保留未收尾认领的保护和收尾入口。既有令牌保留授权；0.4.0 的 MCP 共 **104 个工具，其中 67 个事项工具**。从旧版本升级 Home 后刷新 Gate 已发布的工具定义；Home 会话 ID 放在原工具参数内，不放在 Gate 路由的 `session_id` 中。单纯修改网页开关不改变工具 schema，无需因此重新发布定义。详见[协作契约](docs/WORK_COLLABORATION.md)与[0.2.4 更新记录](CHANGELOG.md#024---2026-11-14)。
+在 **MCP 与访问令牌** 页面开启协作，默认关闭，与工作流指导独立。首次网页保存前，`LINGSHU_MCP_COLLABORATION_ENABLED`／`--mcp-collaboration-enabled` 提供启动默认值。开启后，MCP／Bearer 客户端须为事项修改提供会话与认领上下文；关闭后停止新登记／认领，保留未收尾认领的保护和收尾入口。既有令牌保留授权；0.5.0 的 MCP 共 **104 个工具，其中 67 个事项工具**。从旧版本升级 Home 后刷新 Gate 已发布的工具定义；Home 会话 ID 放在原工具参数内，不放在 Gate 路由的 `session_id` 中。单纯修改网页开关不改变工具 schema，无需因此重新发布定义。详见[协作契约](docs/WORK_COLLABORATION.md)与[0.2.4 更新记录](CHANGELOG.md#024---2026-11-14)。
 
 ### 沿用 0.2.3 能力
 
@@ -161,7 +167,7 @@ Docker／Unraid 的 `latest` 跟随已验证的最高稳定版，也可用精确
 
 ## 快速开始
 
-以下安装说明对应 **[0.4.0](VERSION)**，程序和 Docker 镜像面向 **Linux amd64（x86-64）**。Linux 程序、Docker 镜像归档、源码与校验和入口为 **[v0.4.0 发布页](https://github.com/zhigege666/Lingshu-Home/releases/tag/v0.4.0)**。选择下面一种安装方式即可；均可使用内置 SQLite，无需另装数据库或其他 Home 服务；未配置的新实例先在浏览器确认存储选择。
+以下安装说明对应 **[0.5.0](VERSION)**，程序和 Docker 镜像面向 **Linux amd64（x86-64）**。Linux 程序、Docker 镜像归档、源码与校验和入口为 **[v0.5.0 发布页](https://github.com/zhigege666/Lingshu-Home/releases/tag/v0.5.0)**。选择下面一种安装方式即可；均可使用内置 SQLite，无需另装数据库或其他 Home 服务；未配置的新实例先在浏览器确认存储选择。
 
 ### Docker 镜像
 
@@ -179,17 +185,17 @@ docker run -d --name lingshu-home \
   ghcr.io/zhigege666/lingshu-home:latest
 ```
 
-`latest` 跟随已经验证并发布的最高稳定版本，不包含预发布版。需要固定在本版本时，改用 `ghcr.io/zhigege666/lingshu-home:0.4.0`。标签更新不会直接升级运行中的容器：先阅读发行说明、备份数据，再拉取镜像并重建容器。
+`latest` 跟随已经验证并发布的最高稳定版本，不包含预发布版。需要固定在本版本时，改用 `ghcr.io/zhigege666/lingshu-home:0.5.0`。标签更新不会直接升级运行中的容器：先阅读发行说明、备份数据，再拉取镜像并重建容器。
 
 在 Docker 宿主机打开 **http://127.0.0.1:5180**。数据库、保存的存储选择、实例密钥和图片持久化在命名卷 `lingshu-home-data`，替换容器时继续使用这个卷。镜像以 UID/GID `10001:10001` 运行；自定义挂载到 `/data` 的目录需允许该身份写入。可以用 `docker logs --tail=100 lingshu-home` 查看启动日志。
 
 ### Linux amd64 发行包
 
-从发布页下载 `Lingshu-Home-0.4.0-linux-amd64.tar.gz`，解压后在该目录运行，无需安装 Go 或 Node.js：
+从发布页下载 `Lingshu-Home-0.5.0-linux-amd64.tar.gz`，解压后在该目录运行，无需安装 Go 或 Node.js：
 
 ```bash
-tar -xzf Lingshu-Home-0.4.0-linux-amd64.tar.gz
-cd Lingshu-Home-0.4.0-linux-amd64
+tar -xzf Lingshu-Home-0.5.0-linux-amd64.tar.gz
+cd Lingshu-Home-0.5.0-linux-amd64
 ./lingshu-home --language zh-CN --data-dir "$HOME/.local/share/lingshu-home"
 ```
 
@@ -219,6 +225,10 @@ cd Lingshu-Home-0.4.0-linux-amd64
 
 上述 Docker 实例使用 `docker stop lingshu-home` 和 `docker start lingshu-home` 停止、启动，停止等待时间为 30 秒。Linux 前台进程按 `Ctrl+C` 后等待退出。正常停止不需要删除数据。
 
+**从 0.4.0 升级到 0.5.0**
+
+先备份数据库、数据目录、密钥、配置和挂载的原件。沿用原挂载启动新版本，此次没有新增数据库迁移。刷新网关工具定义，检查项目查询和原件链接。回退程序前先停写并保留升级后的数据。切回 0.4.0 不会撤销已入库的变更。需要还原升级前状态时，配套恢复同一时间点的数据库与原件。
+
 **从 0.3.2 升级到 0.4.0**
 
 1. **备份。** 暂停 Agent、客户端和外部文件编辑，停止 Home，保留 0.3.2 镜像或程序。在同一时间点备份完整数据库（含使用中的外置 PostgreSQL）、数据目录、已保存的存储配置、实例密钥、文档历史、部署配置、挂载的 Markdown 原件及附件。
@@ -245,7 +255,7 @@ cd Lingshu-Home-0.4.0-linux-amd64
 
 0.0.5 在 Home 旁增加了**资料库**：统一查看书签和原始 Markdown 文件，支持书签“使用说明”、目录/文件夹筛选、全文搜索、阅读与原件编辑、标签、关联书签、冲突检查和历史恢复。**管理 → 文档目录**可以把多个目录绑定到同一个空间；一个目录只有一个管理空间。接入默认只读，新文件不会自动公开。
 
-通过 `LINGSHU_DOCUMENT_ROOTS='["/documents/notes","/documents/projects"]'` 配置允许接入的容器目录，已有宿主机目录分别挂载，原有 `/data` 卷继续保留。[compose.documents.yaml](compose.documents.yaml) 提供了两个外挂目录的示例，并在路径不存在时拒绝创建空目录。Docker/Unraid 接入、文件权限、API/MCP、备份和迁移 **008** 见[文档资料库指南](docs/DOCUMENT_LIBRARY.md)。**0.4.0** 镜像与 Linux 发行包继续包含这些资料库和 HTTPS 功能。仓库中的 Compose 文件用于构建对应版本源码；使用正式镜像时，可将相同的挂载和环境变量加入原部署配置。
+通过 `LINGSHU_DOCUMENT_ROOTS='["/documents/notes","/documents/projects"]'` 配置允许接入的容器目录，已有宿主机目录分别挂载，原有 `/data` 卷继续保留。[compose.documents.yaml](compose.documents.yaml) 提供了两个外挂目录的示例，并在路径不存在时拒绝创建空目录。Docker/Unraid 接入、文件权限、API/MCP、备份和迁移 **008** 见[文档资料库指南](docs/DOCUMENT_LIBRARY.md)。**0.5.0** 镜像与 Linux 发行包继续包含这些资料库和 HTTPS 功能。仓库中的 Compose 文件用于构建对应版本源码；使用正式镜像时，可将相同的挂载和环境变量加入原部署配置。
 
 原生 HTTPS 可通过 `LINGSHU_TLS_CERT_FILE` 与 `LINGSHU_TLS_KEY_FILE` 启用，两项必须同时配置。证书错误会阻止启动，不会退回明文 HTTP。[compose.tls.yaml](compose.tls.yaml) 和[传输加密说明](docs/TRANSPORT_SECURITY.md) 分别说明了原生 TLS 与反向代理部署。`LINGSHU_SECURE_COOKIES` 仍只控制 Cookie 的传输要求，本身不会开启 HTTPS。NAS 网络挂载需要单独配置加密链路；原始 Markdown 继续保持现有编辑器可用的文件格式。
 
@@ -296,11 +306,11 @@ cd Lingshu-Home-0.4.0-linux-amd64
 本节命令需要完整源码，不能直接在 Linux 程序发行包中执行。使用 Git 获取对应版本源码：
 
 ```bash
-git clone --branch v0.4.0 --depth 1 https://github.com/zhigege666/Lingshu-Home.git
+git clone --branch v0.5.0 --depth 1 https://github.com/zhigege666/Lingshu-Home.git
 cd Lingshu-Home
 ```
 
-上面的检出固定为 **0.4.0**，包含项目记忆、AI 记忆确认箱、紧凑事项卡片、居中弹窗、一致的事项导航、可复用测试用例索引、看板查询与修改性能优化、卡片短编号、按请求键恢复创建、规划与执行工具、定时事项、日期筛选、可选多 Agent 会话／认领／交接、个人资料中的浏览偏好、按迭代区分事项的 MCP 指引、统一页头、资料库／事项开关与事项变更历史；同时保留动态状态、可编辑令牌、资料关联、账号、资料库与 HTTPS 功能。
+上面的检出固定为 **0.5.0**，包含自动查找依据、项目记忆、AI 记忆确认箱、紧凑事项卡片、居中弹窗、一致的事项导航、可复用测试用例索引、看板查询与修改性能优化、卡片短编号、按请求键恢复创建、规划与执行工具、定时事项、日期筛选、可选多 Agent 会话／认领／交接、个人资料中的浏览偏好、按迭代区分事项的 MCP 指引、统一页头、资料库／事项开关与事项变更历史；同时保留动态状态、可编辑令牌、资料关联、账号、资料库与 HTTPS 功能。
 
 ### 从源码构建 Docker 镜像
 
@@ -349,7 +359,7 @@ python3 scripts/dev.py run --listen 127.0.0.1:5180 --language zh-CN
 
 ### 运行配置与语言
 
-下表适用于 **0.4.0**。新实例可通过启动配置或首次页面确定一次语言；已有保存语言时始终沿用。
+下表适用于 **0.5.0**。新实例可通过启动配置或首次页面确定一次语言；已有保存语言时始终沿用。
 
 | 环境变量 | 默认值 / 含义 |
 | --- | --- |
@@ -404,7 +414,7 @@ python3 scripts/dev.py run --listen 127.0.0.1:5180 --language zh-CN
 
 组件与来源迭代增加了[模板导入、日程/天气与外部数据契约](docs/COMPONENTS.md)。模板配置已安装的渲染器；不会执行外部网页或安装远程 JavaScript。日程、天气、指标和状态只保留有界的最新快照，没有启用定时来源时调度器不周期唤醒。中英文初始化内容分别维护网站清单，初始化按已保存实例语言自动匹配内容包。
 
-**页面设置（更多）→ 调整布局 → 添加组件 → 预置仪表板**提供个人概览、服务运行、数据统计三套布局。为需要的组件选择兼容来源，也可以明确跳过组件。应用预置会替换尚未保存的组件布局，保留当前主题、页眉页脚和有效的导航来源，再由**保存页面**持久化。预置本身不启动采集，也不填入演示数值。[预置布局与接入说明](docs/DASHBOARDS.md) · [版本化数据样例](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/examples/dashboard-data/README.md)。
+**页面设置（更多）→ 调整布局 → 添加组件 → 预置仪表板**提供个人概览、服务运行、数据统计三套布局。为需要的组件选择兼容来源，也可以明确跳过组件。应用预置会替换尚未保存的组件布局，保留当前主题、页眉页脚和有效的导航来源，再由**保存页面**持久化。预置本身不启动采集，也不填入演示数值。[预置布局与接入说明](docs/DASHBOARDS.md) · [版本化数据样例](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/examples/dashboard-data/README.md)。
 
 扩展契约区分两类：接收指定数据格式的面板渲染器、组合多种数据的整页主题。第三方主题包安装、知识库连接器和通用实时适配器属于后续工作。后台与登录页由宿主提供。
 
@@ -448,17 +458,17 @@ cd server
 go test ./...
 ```
 
-HTTP 验收使用新建的可丢弃实例，并执行真实进程重启，脚本会拒绝已初始化数据库与非回环目标。Go provider 测试通过 `LINGSHU_TEST_POSTGRES_URL`、`LINGSHU_TEST_INTEGRATIONS_POSTGRES_URL`、`LINGSHU_TEST_ICONS_POSTGRES_URL`、`LINGSHU_TEST_COMPONENTS_POSTGRES_URL`、`LINGSHU_TEST_COMPONENT_MIGRATION_POSTGRES_URL`、`LINGSHU_TEST_NAVIGATION_POSTGRES_URL`、`LINGSHU_TEST_DOCUMENT_POSTGRES_URL`、`LINGSHU_TEST_BOOKMARK_CONTEXT_POSTGRES_URL` 和 `LINGSHU_TEST_STORAGE_POSTGRES_URL` 使用九个不同的全新 PostgreSQL 数据库；分别隔离组件、导航、文档、书签说明和存储／资料等测试组，008／009 迁移的保留与失败回滚，以及 010 会话迁移用例分别覆盖两种数据库。语言与 007 迁移用例使用图标测试库中的隔离 schema。HTTP 验收另用自己的数据库。变量未设置而跳过测试不代表对应 provider 已验证。详见[测试步骤与覆盖范围](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/tests/README.md)和[数据库隔离要求](docs/STORAGE.md#provider-validation)。
+HTTP 验收使用新建的可丢弃实例，并执行真实进程重启，脚本会拒绝已初始化数据库与非回环目标。Go provider 测试通过 `LINGSHU_TEST_POSTGRES_URL`、`LINGSHU_TEST_INTEGRATIONS_POSTGRES_URL`、`LINGSHU_TEST_ICONS_POSTGRES_URL`、`LINGSHU_TEST_COMPONENTS_POSTGRES_URL`、`LINGSHU_TEST_COMPONENT_MIGRATION_POSTGRES_URL`、`LINGSHU_TEST_NAVIGATION_POSTGRES_URL`、`LINGSHU_TEST_DOCUMENT_POSTGRES_URL`、`LINGSHU_TEST_BOOKMARK_CONTEXT_POSTGRES_URL` 和 `LINGSHU_TEST_STORAGE_POSTGRES_URL` 使用九个不同的全新 PostgreSQL 数据库；分别隔离组件、导航、文档、书签说明和存储／资料等测试组，008／009 迁移的保留与失败回滚，以及 010 会话迁移用例分别覆盖两种数据库。语言与 007 迁移用例使用图标测试库中的隔离 schema。HTTP 验收另用自己的数据库。变量未设置而跳过测试不代表对应 provider 已验证。详见[测试步骤与覆盖范围](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/tests/README.md)和[数据库隔离要求](docs/STORAGE.md#provider-validation)。
 
 每个变更集维护 CHANGELOG 与相关公开文档。**每次发布必须同时更新 `README.md`、`README.zh-CN.md` 和对应版本的 `CHANGELOG.md`**，核对当前版本、下载与源码链接、镜像固定标签、用户可见变化和升级要求。发布检查核对两份 README 与版本说明相对上一发行版的更新，GitHub Release 使用同一版本记录生成说明。`VERSION` 是唯一手工维护的产品版本来源，构建产物和发布标签均从它派生。更新说明来自对应日期版本节，自动发布需要先通过应用验证。创建或推送标签是独立的发布动作。
 
 内部设计文档与视觉探索资料排除在 Git、Docker 上下文、前端资源和发布包之外。公开接口与部署说明维护在 `docs/` 中。
 
-Tailwind 类名扫描明确限制在 `web/src`，构建输出目录、public 资源和私有文档不会影响生成样式。源码文件数量、产物一致性与浏览器耗时只适用于 [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/tests/README.md) 和 [PERFORMANCE.md](docs/PERFORMANCE.md) 记录的那次运行，不作为持续性能承诺。
+Tailwind 类名扫描明确限制在 `web/src`，构建输出目录、public 资源和私有文档不会影响生成样式。源码文件数量、产物一致性与浏览器耗时只适用于 [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/tests/README.md) 和 [PERFORMANCE.md](docs/PERFORMANCE.md) 记录的那次运行，不作为持续性能承诺。
 
 ### 历史验证记录
 
-以下段落描述前一轮编辑器和图标开发迭代。0.4.0 的实际验证范围以该版本的验收记录为准。
+以下段落描述前一轮编辑器和图标开发迭代。0.5.0 的实际验证范围以该版本的验收记录为准。
 
 前一轮可视化编辑器已通过中英文各八组真实浏览器流程，包括主动保存、整页重载与修订校验后的恢复；图标导入、持久化、引用保护和非法图标包回滚也已在两种语言下验证。TypeScript 官网图标已实测获取成功并在再次请求时命中缓存；GitHub 获取在验收环境中仍出现超时。SQLite、独立 PostgreSQL 测试库和 Docker 运行检查均有该轮记录，实际范围见[验收记录](https://github.com/zhigege666/Lingshu-Home/blob/v0.0.1/tests/README.md)。[性能报告](docs/PERFORMANCE.md)记录该开发版与其上一版的十二个独立桌面浏览器上下文对比。更早的界面检查作为历史证据保留。
 
@@ -481,10 +491,10 @@ Tailwind 类名扫描明确限制在 `web/src`，构建输出目录、public 资
 | 数据源、推送、MCP、GitHub Traffic | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) |
 | 组件、日程/天气、模板导入与数据契约 | [docs/COMPONENTS.md](docs/COMPONENTS.md) |
 | 图标库、格式与网页图标缓存 | [docs/ICONS.md](docs/ICONS.md) |
-| 测试说明 | [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/tests/README.md) |
+| 测试说明 | [tests/README.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/tests/README.md) |
 | 变更记录 | [CHANGELOG.md](CHANGELOG.md) |
-| 协作约束 | [AGENTS.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/AGENTS.md) |
-| 内置图标来源 | [assets/icons/manifest.json](https://github.com/zhigege666/Lingshu-Home/blob/v0.4.0/assets/icons/manifest.json) |
+| 协作约束 | [AGENTS.md](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/AGENTS.md) |
+| 内置图标来源 | [assets/icons/manifest.json](https://github.com/zhigege666/Lingshu-Home/blob/v0.5.0/assets/icons/manifest.json) |
 | 版本与发布 | [docs/RELEASING.md](docs/RELEASING.md) |
 | 第三方许可 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 

@@ -69,6 +69,7 @@ type projectMemoryCandidate struct {
 	DocumentID      string `json:"documentId,omitempty"`
 	EntryID         string `json:"entryId,omitempty"`
 	reservedEntryID string
+	retire          *projectMemoryEntry // 仅本次自动核验生成，不接受调用方指定。
 }
 
 // 预留独立 UUID。请求 ID 由调用者指定，不能让它成为原件中可被覆盖的条目 ID。

@@ -95,7 +95,7 @@ export function resolutionLabel({ resolution, status }: Pick<Candidate, 'resolut
     case 'verified_run': return t('运行核实 · 自动入库', 'Auto-saved from run')
     case 'duplicate': return t('自动去重', 'Duplicate skipped')
     case 'manual': return status === 'accepted' ? t('人工接受', 'Manually accepted') : t('人工忽略', 'Manually ignored')
-    case 'conflict': return t('与已有记忆冲突', 'Conflicting memory')
+    case 'conflict': return t('同一主题有冲突', 'Conflicting statements')
     case 'expired': return t('已到复核日', 'Review due')
     case 'evidence_changed': return t('依据已变化', 'Evidence changed')
     case 'question': return t('需要答复', 'Needs an answer')
@@ -107,7 +107,7 @@ export function resolutionLabel({ resolution, status }: Pick<Candidate, 'resolut
 
 export function resolutionHint(resolution: Resolution) {
   switch (resolution) {
-    case 'conflict': return t('请核对同名或已退役条目，确认是否需要新增。', 'Check matching or retired entries before adding another.')
+    case 'conflict': return t('请比对同题原文和已有记忆（含已退役条目）。手动接受会新增一条，旧值会保留。', 'Compare the sources and existing entries for this topic, including retired ones. Manual acceptance adds an entry and keeps earlier values.')
     case 'expired': return t('请确认内容仍然有效，并在需要时调整复核日期。', 'Check whether this still applies and adjust the review date if needed.')
     case 'evidence_changed': return t('原依据已变更或无法定位，请重新核对依据。', 'The evidence changed or could not be found. Check the source document again.')
     case 'question': return t('问题需要人判断是否值得保留。', 'Decide whether to keep this open question.')

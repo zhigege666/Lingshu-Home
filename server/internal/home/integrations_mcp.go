@@ -78,7 +78,7 @@ func (a *App) registerIntegrationRoutes() {
 		}
 		schema["required"] = required
 		destructive := tool.write && !strings.HasSuffix(tool.name, "_create")
-		if tool.name == "project_memory_propose" || tool.name == "work_sessions_open" || tool.name == "work_events_append" || tool.name == "work_claims_renew" {
+		if tool.name == "work_sessions_open" || tool.name == "work_events_append" || tool.name == "work_claims_renew" {
 			destructive = false
 		}
 		openWorld := tool.name == "sources_create" || tool.name == "sources_update" || tool.name == "sources_sync" || workAutomationOpenWorldTool(tool.name)

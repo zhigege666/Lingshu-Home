@@ -58,7 +58,7 @@ func (a *App) listProjectMemoryLinks(r *Request) (*Response, error) {
 		}
 		// 回链只显示当前资料的引用。复用已读原件核对版本，冲突仍按完整项目计算。
 		evidence := map[string]projectMemoryEvidenceState{
-			target.ID: {revision: target.Revision, stale: indexedRevision != target.Revision},
+			target.ID: {revision: target.Revision, path: target.RelativePath, stale: indexedRevision != target.Revision},
 		}
 		today := time.Now().UTC().Format(time.DateOnly)
 		keys := make([]string, len(projects))

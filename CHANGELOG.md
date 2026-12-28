@@ -4,6 +4,16 @@ Changes describe user-visible behavior, deployment, interfaces, and maintenance.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+### Find and update project memory
+
+- An assistant can look up evidence with a short topic or version. `project_memory_list` accepts an optional `evidenceFolder` alongside `q` and returns statements and reference paths separately from saved memory. It checks one matching folder in the selected space and source. Normal memory queries retain their existing defaults.
+- A proposal can use a plain description to locate a matching original by topic. Home rereads the indexed Markdown and checks the complete statement. Conflicting, incomplete and outdated evidence cannot authorize an automatic replacement. The inbox now explains how to check conflicting sources.
+- A proposal pinned to the same path, document ID and a new revision can replace a previously verified entry in a single save. The original UUID remains in history. Entries edited by a person, known rollbacks, different originals and unverified changes require review. Moving a linked project original out of place prevents the old entry from being reused as current.
+- Refresh existing gateway definitions after upgrading. `project_memory_propose` now advertises that it can retire an entry. Permissions and tool count stay the same. Keep write and attestation tokens away from assistants.
+- No new database migration. Back up the database, data, configuration and mounted originals together. Downgrading the program leaves saved changes in place. Restoring the earlier state requires matching backups.
+
 ## [0.4.0] - 2026-12-28
 
 ### Project memory in Library

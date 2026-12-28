@@ -120,32 +120,60 @@ func (a *App) checkProjectMemoryProposal(r *Request, source *DocumentSource, d *
 			}
 		}
 	}
+	// 展示名在后续请求中可省略。仅复用与已验证项目键相符的目录名，绝不能借展示名改绑项目。
+	folder := memoryEvidenceFolder(c.ProjectID, c.ProjectName)
+	if !validMemoryFolder(c.ProjectID, folder) {
+		folder = memoryEvidenceFolder(c.ProjectID, memory.ProjectName)
+	}
+	if !validMemoryFolder(c.ProjectID, folder) && strings.HasPrefix(entry.Source, "30-项目/") {
+		name, _, _ := strings.Cut(strings.TrimPrefix(entry.Source, "30-项目/"), "/")
+		folder = memoryEvidenceFolder(c.ProjectID, name)
+	}
 	key := normalizedProjectMemoryText(entry.Title)
-	retired, duplicate := false, false
-	for _, other := range memory.Entries {
-		if normalizedProjectMemoryText(other.Title) != key {
+	var previous *projectMemoryEntry
+	retired, oldRevision, oldValue := false, false, false
+	for i := range memory.Entries {
+		old := &memory.Entries[i]
+		if normalizedProjectMemoryText(old.Title) != key {
 			continue
 		}
-		if other.State != "active" {
+		if old.State != "active" {
 			retired = true
+			if old.EvidenceDocumentID == entry.EvidenceDocumentID && old.EvidenceRevision == entry.EvidenceRevision {
+				oldRevision = true
+			}
+			if old.Kind == entry.Kind && normalizedProjectMemoryText(old.Content) == normalizedProjectMemoryText(entry.Content) {
+				oldValue = true
+			}
 			continue
 		}
-		if other.Kind != entry.Kind || normalizedProjectMemoryText(other.Content) != normalizedProjectMemoryText(entry.Content) {
+		if previous != nil || old.Kind != entry.Kind {
 			return "conflict"
 		}
-		if other.ReviewOn != "" && other.ReviewOn <= today {
+		previous = old
+	}
+	if previous == nil && retired {
+		return "conflict"
+	}
+	if previous != nil {
+		if previous.ReviewOn != "" && previous.ReviewOn <= today {
 			return "expired"
 		}
-		if err := a.validateProjectMemoryEvidence(r, source, other); err != nil {
-			return memoryVerificationFailure(err)
+		same := normalizedProjectMemoryText(previous.Content) == normalizedProjectMemoryText(entry.Content)
+		if same {
+			if err := a.validateProjectMemoryEvidence(r, source, *previous); err == nil {
+				return "duplicate"
+			} else if entry.EvidenceDocumentID == "" || memoryVerificationFailure(err) != "evidence_changed" {
+				return memoryVerificationFailure(err)
+			}
 		}
-		duplicate = true
-	}
-	if duplicate {
-		return "duplicate"
-	}
-	if retired {
-		return "conflict"
+		// 只有调用方明确锁定同一依据的新修订时，才可能退役旧值。纯文本、路径和运行回执不能替换。
+		if oldRevision || oldValue && !same || entry.Kind == "question" || previous.Title != entry.Title ||
+			entry.EvidenceDocumentID == "" || previous.EvidenceDocumentID != entry.EvidenceDocumentID ||
+			previous.EvidenceRevision == entry.EvidenceRevision || previous.Source != entry.Source ||
+			previous.ReviewOn != entry.ReviewOn || !memoryFolderContains(folder, entry.Source) {
+			return "conflict"
+		}
 	}
 	if entry.Kind == "question" {
 		return "question"
@@ -154,6 +182,7 @@ func (a *App) checkProjectMemoryProposal(r *Request, source *DocumentSource, d *
 		return "verified_run"
 	}
 	path := ""
+	var discovered *projectMemoryDraft
 	if entry.EvidenceDocumentID == "" {
 		if _, err := cleanDocumentPath(entry.Source, false); err == nil {
 			path = entry.Source
@@ -162,11 +191,23 @@ func (a *App) checkProjectMemoryProposal(r *Request, source *DocumentSource, d *
 			if isMarkdownPath(strings.TrimSpace(entry.Source)) || strings.ContainsAny(entry.Source, "\\/:?#\r\n") {
 				return "needs_evidence"
 			}
-			id, revision, reason := a.uniqueProjectMemoryEvidence(r, source, memory)
+			match, reason := a.discoverProjectStatement(r, source, c.ProjectID, folder, entry.Title)
 			if reason != "" {
 				return reason
 			}
-			entry.EvidenceDocumentID, entry.EvidenceRevision = id, revision
+			if match != nil {
+				discovered = match
+				if match.Kind != entry.Kind || match.Title != entry.Title || match.Content != entry.Content {
+					return "conflict"
+				}
+				entry.EvidenceDocumentID, entry.EvidenceRevision = match.EvidenceDocumentID, match.EvidenceRevision
+			} else {
+				id, revision, reason := a.uniqueProjectMemoryEvidence(r, source, memory)
+				if reason != "" {
+					return reason
+				}
+				entry.EvidenceDocumentID, entry.EvidenceRevision = id, revision
+			}
 		}
 	}
 	doc, err := a.readProjectMemoryEvidence(r, source, entry.EvidenceDocumentID, entry.EvidenceRevision, path)
@@ -177,12 +218,44 @@ func (a *App) checkProjectMemoryProposal(r *Request, source *DocumentSource, d *
 		}
 		return memoryVerificationFailure(err)
 	}
+	if previous != nil && (doc.RelativePath != previous.Source || !memoryFolderContains(folder, doc.RelativePath)) {
+		return "conflict"
+	}
+	if strings.HasPrefix(entry.Source, "30-项目/") && entry.Source != doc.RelativePath {
+		return "evidence_changed"
+	}
+	if strings.HasPrefix(doc.RelativePath, "30-项目/") {
+		if !memoryFolderContains(folder, doc.RelativePath) || !validMemoryFolder(c.ProjectID, folder) {
+			return "needs_evidence"
+		}
+		// 按话题再次检查，避免先用版本或路径缩小结果后略过了另一份互相矛盾的原件。
+		if discovered == nil {
+			var reason string
+			discovered, reason = a.discoverProjectStatement(r, source, c.ProjectID, folder, entry.Title)
+			if reason != "" {
+				return reason
+			}
+		}
+		if discovered == nil || discovered.EvidenceDocumentID != doc.ID || discovered.EvidenceRevision != doc.Revision {
+			return "needs_evidence"
+		}
+	}
 	result := matchProjectMemoryEvidence(*entry, *doc.Content)
 	if result == "verified_document" {
 		// 正式来源仅记录 Home 实际回读的相对路径，不照抄 AI 对出处的附加描述。
 		entry.Source, entry.EvidenceDocumentID, entry.EvidenceRevision = doc.RelativePath, doc.ID, doc.Revision
 		if !entry.valid() || checkMemorySensitive(entry.Source) != nil {
 			return "needs_evidence"
+		}
+		if previous != nil {
+			restored, err := a.priorEvidenceRevision(r, doc)
+			if err != nil {
+				return "verification_failed"
+			}
+			if restored || !a.unchangedAutomaticEntry(r, d, c.ProjectID, *previous) {
+				return "conflict"
+			}
+			c.retire = previous
 		}
 	}
 	return result
