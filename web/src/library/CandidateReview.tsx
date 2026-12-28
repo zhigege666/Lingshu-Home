@@ -14,7 +14,7 @@ import { memoryEvidenceError, memoryProjectLabel, memoryRowStatus, memoryValidat
 import { MemoryReference } from './MemoryEvidence'
 import { MemoryFields, MemoryRecoveryNotice } from './ProjectMemoryDialog'
 import {
-  candidateDocument, candidateDraftEditor, candidateKind, candidateRecovery, checkedDetail, memoryPath, resolutionHint, resolutionLabel, reviewBody, reviewStatus, sameSuggestion, suggestion, validReceipt,
+  candidateDocument, candidateDraftEditor, candidateKind, candidateRecovery, checkedDetail, memoryPath, resolutionHint, resolutionLabel, reviewBody, reviewStatus, sameSuggestion, suggestion, validReceipt, verifiedRecord,
   type CandidateDetail, type ReviewAction, type ReviewReceipt, type Suggestion,
 } from './memory-inbox'
 
@@ -110,7 +110,7 @@ function Review({ detail, path, spaceId, scope, enabled, onChanged, onRead, clos
 }) {
   const { candidate } = detail
   const evidenceScope = useMemo(() => ({ spaceId, sourceId: candidate.sourceId }), [spaceId, candidate.sourceId])
-  const fromRun = candidate.resolution === 'verified_run'
+  const record = verifiedRecord(candidate)
   const hint = resolutionHint(candidate.resolution)
   const [draft, setDraft] = useState(() => suggestion(candidate))
   const [editing, setEditing] = useState(false)
@@ -216,13 +216,13 @@ function Review({ detail, path, spaceId, scope, enabled, onChanged, onRead, clos
       </header>
       <div className="candidate-columns">
         <section className="candidate-proposal">
-          <header><h3>{editing ? t('本地草稿', 'Your draft') : fromRun ? t('运行记录', 'Run record') : t('AI 原始建议', 'Original AI suggestion')}</h3>
+          <header><h3>{editing ? t('本地草稿', 'Your draft') : record?.title ?? t('AI 原始建议', 'Original AI suggestion')}</h3>
             {!editing && pending && !recovering && !detail.readOnly && <Button variant="outline" size="sm" disabled={locked} onClick={() => setEditing(true)}>
               <Pencil size={13}/>{t('编辑建议', 'Edit suggestion')}</Button>}</header>
           {editing ? <>
             <div className="memory-form" ref={fields}><MemoryFields evidenceScope={evidenceScope} kindLabel={candidateKind} draft={draft} setDraft={editDraft} locked={locked || !!recovering || detail.readOnly}/></div>
             <details><summary>{t('查看 AI 原始建议', 'View original AI suggestion')}</summary><Original scope={evidenceScope} enabled={enabled} entry={candidate} declared/></details>
-          </> : <Original scope={evidenceScope} enabled={enabled} entry={candidate} declared={!fromRun}/>}
+          </> : <Original scope={evidenceScope} enabled={enabled} entry={candidate} declared={!record}/>}
         </section>
         {recovery ? <section className="candidate-current">
           <header><h3>{t('原件中已写入的条目', 'Entry already in the document')}</h3>

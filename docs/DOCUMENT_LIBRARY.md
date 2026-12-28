@@ -112,6 +112,8 @@ See [API contracts](API.md#file-backed-library-api), [transport encryption](TRAN
 
 ## Project memory
 
+A project can also keep a history of verified Git and WXP deliveries. Once an administrator [binds a project](INTEGRATIONS.md#delivery-verification), an assistant can send a commit and delivery identifiers instead of preparing a separate document. The inbox labels verified deliveries separately from AgentOS runs. Search by repository, commit, PR number or batch. These entries show what was verified at the time. They do not establish current branch state, deployment or end-user acceptance. An unavailable source leaves the handoff unverified and creates no pending item.
+
 Starting in 0.4.0, Home identifies a project by its space, document source and project key (`spaceId`, `sourceId`, `projectId`). Each source stores one readable Markdown original per project at `ProjectMemory/project-<projectId>.md`. The key is independent of Work projects and claims. Home checks the key inside the document. Selecting a project does not change account or token permissions.
 
 ### Choose a project
@@ -203,7 +205,7 @@ Home returns `{id,status,resolution}`. Accepted receipts also include `documentI
 | Status | Resolution | Effect |
 | --- | --- | --- |
 | `accepted` | `verified_document` | Home adds an active entry with the exact evidence ID and revision, creating the document if needed. The optional project name applies only on first creation. |
-| `accepted` | `verified_run` | Home records that a trusted AgentOS service reported a model reply. No model text is accepted in this mode. |
+| `accepted` | `verified_run` | With `evidenceType="delivery"`, Home independently checked the [Git or WXP delivery](INTEGRATIONS.md#delivery-verification). Otherwise a trusted AgentOS service reported a model reply. Neither form accepts model text. |
 | `ignored` | `duplicate` | An active entry with the same normalized title, kind and content already exists and passes its checks. This includes repeat questions. The original is unchanged. |
 | `pending` | `conflict`, `expired`, `evidence_changed`, `needs_evidence`, `question`, `verification_failed` | An editor can inspect the exception. A new question needs an answer. Retired entries are never silently reactivated. |
 | `accepted` or `ignored` | `manual` | A signed-in editor resolved the exception in Home. |

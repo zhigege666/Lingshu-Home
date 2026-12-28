@@ -61,6 +61,7 @@ type projectMemoryCandidate struct {
 	projectMemoryProposal
 	ID              string `json:"id"`
 	SourceName      string `json:"sourceName"`
+	EvidenceType    string `json:"evidenceType,omitempty"`
 	Status          string `json:"status"`
 	Resolution      string `json:"resolution"`
 	CreatedAt       string `json:"createdAt"`
@@ -96,14 +97,24 @@ func scanMemoryCandidate(row interface{ Scan(...any) error }, extra ...any) (*pr
 	err := row.Scan(append(fields, extra...)...)
 	if c.Status == "accepted" {
 		c.EntryID = c.reservedEntryID
+		if c.verifiedDelivery() {
+			c.EvidenceType = "delivery"
+		}
 	}
 	return c, err
+}
+
+func (c *projectMemoryCandidate) verifiedDelivery() bool {
+	return c.Resolution == "verified_run" && strings.HasPrefix(c.runID, "delivery:")
 }
 
 func (c *projectMemoryCandidate) receipt() map[string]any {
 	result := map[string]any{"id": c.ID, "status": c.Status, "resolution": c.Resolution}
 	if c.Status == "accepted" {
 		result["documentId"], result["entryId"] = c.DocumentID, c.EntryID
+		if c.verifiedDelivery() {
+			result["evidenceType"] = "delivery"
+		}
 	}
 	return result
 }
@@ -115,9 +126,11 @@ func (a *App) proposeProjectMemory(r *Request) (*Response, error) {
 	var input projectMemoryProposal
 	var requestID string
 	var name *string
-	var run json.RawMessage
+	var run, delivery json.RawMessage
+	var check *deliveryCheck
 	fields := input.fields()
 	fields["runReceipt"] = &run
+	fields["delivery"] = &delivery
 	fields["projectId"], fields["projectName"], fields["sourceId"], fields["requestId"] = &input.ProjectID, &name, &input.SourceID, &requestID
 	if err := decodeMemoryObject(r.Input, fields); err != nil {
 		return nil, err
@@ -134,7 +147,21 @@ func (a *App) proposeProjectMemory(r *Request) (*Response, error) {
 		}
 		input.ProjectName = *name
 	}
-	if run != nil {
+	if delivery != nil {
+		if run != nil || name == nil {
+			return nil, invalid("A delivery requires a project name and no other evidence.")
+		}
+		for key := range input.fields() {
+			if _, omitted := fields[key]; !omitted {
+				return nil, invalid("A delivery cannot supply text, evidence or a review date.")
+			}
+		}
+		var err error
+		check, err = input.prepareDelivery(a.config.deliveryFile, delivery)
+		if err != nil {
+			return nil, err
+		}
+	} else if run != nil {
 		if !r.canAttestProjectMemoryRun() {
 			return nil, forbidden()
 		}
@@ -168,6 +195,14 @@ func (a *App) proposeProjectMemory(r *Request) (*Response, error) {
 	if err := originalWriteError(source.ReadOnly, source.Status); err != nil {
 		return nil, err
 	}
+	// 只有固定的提议令牌可使用服务端查询权限。先检查它，再允许原请求回读。
+	var submitter, tokenID string
+	if err := r.Q.QueryRowContext(r.HTTP.Context(), a.store.Query("SELECT id,name FROM integration_tokens WHERE token_hash=? AND user_id=? AND space_id=?"), r.BearerTokenHash, r.User.ID, source.SpaceID).Scan(&tokenID, &submitter); err != nil {
+		return nil, err
+	}
+	if check != nil && check.Settings.ProposerTokenID != tokenID {
+		return nil, forbidden()
+	}
 	// 先检查此次指定的来源。旧来源解绑后仍占用空间内的 requestId，查重不能过滤已解绑记录或返回其名称。
 	ctx := r.HTTP.Context()
 	query := "SELECT " + memoryCandidateFields + ",'' FROM project_memory_candidates c WHERE c.space_id=? AND c.request_id=?"
@@ -181,9 +216,13 @@ func (a *App) proposeProjectMemory(r *Request) (*Response, error) {
 	if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
-	var submitter, tokenID string
-	if err := r.Q.QueryRowContext(ctx, a.store.Query("SELECT id,name FROM integration_tokens WHERE token_hash=? AND user_id=? AND space_id=?"), r.BearerTokenHash, r.User.ID, source.SpaceID).Scan(&tokenID, &submitter); err != nil {
-		return nil, err
+	if check != nil {
+		if r.verifiedDelivery == "" {
+			return &Response{delivery: check}, nil
+		}
+		if r.verifiedDelivery != check.Key {
+			return nil, deliveryUnconfirmed
+		}
 	}
 	if checkMemorySensitive(submitter) != nil {
 		submitter = r.User.Username

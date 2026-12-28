@@ -254,6 +254,24 @@ func (a *App) integrationTools() []integrationTool {
 	}, a.documentIntegrationTools()...), a.workIntegrationTools()...), a.workAutomationIntegrationTools()...)
 }
 func (a *App) callIntegrationTool(ctx context.Context, request *mcp.CallToolRequest, tool integrationTool) (*Response, error) {
+	// 仅交付提议分两次进入。外部只读核验期间不占用文档锁、写锁和数据库事务。
+	// 第二次用原请求重新鉴权、检查配置绑定和幂等键，不能复用旧的写入权限。
+	response, err := a.dispatchIntegrationTool(ctx, request, tool, "")
+	if err != nil || response == nil || response.delivery == nil {
+		return response, err
+	}
+	if verifyErr := response.delivery.verify(ctx); verifyErr != nil {
+		// 同键请求可能在本次核验期间已经写入。仅重走鉴权与查重，不给写入凭据，也不再次查询上游。
+		prior, err := a.dispatchIntegrationTool(ctx, request, tool, "")
+		if err != nil || prior != nil && prior.delivery == nil {
+			return prior, err
+		}
+		return nil, verifyErr
+	}
+	return a.dispatchIntegrationTool(ctx, request, tool, response.delivery.Key)
+}
+
+func (a *App) dispatchIntegrationTool(ctx context.Context, request *mcp.CallToolRequest, tool integrationTool, verified string) (*Response, error) {
 	if request == nil || request.Params == nil || request.Extra == nil {
 		return nil, unauthorized()
 	}
@@ -327,7 +345,7 @@ func (a *App) callIntegrationTool(ctx context.Context, request *mcp.CallToolRequ
 	}
 	defer tx.Rollback()
 	httpRequest := (&http.Request{Method: "POST", Header: request.Extra.Header.Clone(), URL: &url.URL{Path: "/mcp"}}).WithContext(withDocumentActivityOrigin(ctx, "mcp"))
-	r := &Request{App: a, HTTP: httpRequest, Q: tx, Input: input, Params: params, Bearer: true}
+	r := &Request{App: a, HTTP: httpRequest, Q: tx, Input: input, Params: params, Bearer: true, verifiedDelivery: verified}
 	r.Settings, err = a.loadSettings(ctx, tx)
 	if err != nil {
 		return nil, err

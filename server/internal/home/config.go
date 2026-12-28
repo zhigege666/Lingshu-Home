@@ -26,6 +26,7 @@ type Config struct {
 	Language                  string
 	DocumentRoots             []string
 	MCPWorkflowEnabled        bool
+	deliveryFile              string
 	MCPCollaborationEnabled   bool
 	storageSource             string
 	runtimeLease              *fileLease
@@ -41,6 +42,7 @@ func envValue(name, fallback string) string {
 
 func ParseConfig(args []string) (Config, error) {
 	var c Config
+	c.deliveryFile = envValue("LINGSHU_MEMORY_DELIVERY_FILE", "")
 	var documentRoots string
 	f := flag.NewFlagSet("lingshu-home", flag.ContinueOnError)
 	f.StringVar(&c.Listen, "listen", envValue("LINGSHU_LISTEN", "127.0.0.1:5180"), "HTTP or HTTPS listening address")

@@ -12,7 +12,7 @@ type Resolution = 'verified_document' | 'verified_run' | 'manual' | 'duplicate' 
   'expired' | 'evidence_changed' | 'needs_evidence' | 'question' | 'verification_failed'
 export type Candidate = Project & Suggestion & {
   id: string; status: CandidateStatus; resolution: Resolution; createdAt: string; submittedBy: string
-  reviewedAt?: string; documentId?: string; entryId?: string
+  reviewedAt?: string; documentId?: string; entryId?: string; evidenceType?: 'delivery'
 }
 export type CandidateDetail = {
   candidate: Candidate; documentId: string; revision: string; projectName?: string
@@ -89,10 +89,19 @@ export function reviewStatus(status: CandidateStatus) {
   return t('待确认', 'Pending')
 }
 
-export function resolutionLabel({ resolution, status }: Pick<Candidate, 'resolution' | 'status'>) {
+export function verifiedRecord({ resolution, evidenceType }: Pick<Candidate, 'resolution' | 'evidenceType'>) {
+  if (resolution !== 'verified_run') return
+  return evidenceType === 'delivery'
+    ? { label: t('交付核实 · 自动入库', 'Auto-saved from delivery'), title: t('交付记录', 'Delivery record') }
+    : { label: t('运行核实 · 自动入库', 'Auto-saved from run'), title: t('运行记录', 'Run record') }
+}
+
+export function resolutionLabel(candidate: Pick<Candidate, 'resolution' | 'status' | 'evidenceType'>) {
+  const record = verifiedRecord(candidate)
+  if (record) return record.label
+  const { resolution, status } = candidate
   switch (resolution) {
     case 'verified_document': return t('文档核实 · 自动入库', 'Auto-saved from document')
-    case 'verified_run': return t('运行核实 · 自动入库', 'Auto-saved from run')
     case 'duplicate': return t('自动去重', 'Duplicate skipped')
     case 'manual': return status === 'accepted' ? t('人工接受', 'Manually accepted') : t('人工忽略', 'Manually ignored')
     case 'conflict': return t('同一主题有冲突', 'Conflicting statements')

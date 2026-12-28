@@ -305,7 +305,7 @@ Home 0.4.0 adds three [project memory tools](DOCUMENT_LIBRARY.md#project-memory)
 | `document_sources_list` | Optional `spaceId`. Returns enabled working-document directories, including empty ones, with IDs, names, configured read-only mode, separate `canWrite`, `canPropose` and `canAttest` flags, defaults and last observed status; no absolute paths. Requires `documents:read` and working-document access. |
 | `documents_list`, `documents_activity_list` | Optional `spaceId` and `input` filters. Omit both to use the defaults. |
 | `project_memory_list` | Optional `spaceId`, required `input:{sourceId,projectId,q?,evidenceFolder?,kind?,includeRetired?,includeReview?,offset?,limit?}`. Requires `documents:read` and working-document access. Returns directory, project, `canWrite`, `canPropose`, entries, revision and [paging metadata](DOCUMENT_LIBRARY.md#mcp-inputs-and-results). Default results omit retired and flagged entries. Inspect `checks` by entry ID when reviewing. With `evidenceFolder` and `q`, inspect [independent project evidence](DOCUMENT_LIBRARY.md#find-project-evidence) separately. |
-| `project_memory_propose` | Optional `spaceId`, required `input:{sourceId,projectId,projectName?,requestId,kind,title,content,source,evidenceDocumentId?,evidenceRevision?,reviewOn?}`. Requires `documents:read`, `documents:propose` and `canPropose:true`. A pinned new revision may retire the previous verified entry, so this tool declares `destructiveHint:true`. Replay the exact input and lowercase UUID for the current [status and resolution](DOCUMENT_LIBRARY.md#automatic-checks-and-exceptions). [Codex setup](DOCUMENT_LIBRARY.md#connect-codex-through-gate) and [trusted service alternative](#agentos-run-receipts). |
+| `project_memory_propose` | Optional `spaceId`, required `input:{sourceId,projectId,projectName?,requestId,kind,title,content,source,evidenceDocumentId?,evidenceRevision?,reviewOn?}`. Requires `documents:read`, `documents:propose` and `canPropose:true`. A pinned new revision may retire the previous verified entry, so this tool declares `destructiveHint:true`. Replay the exact input and lowercase UUID for the current [status and resolution](DOCUMENT_LIBRARY.md#automatic-checks-and-exceptions). [Codex setup](DOCUMENT_LIBRARY.md#connect-codex-through-gate) and [trusted service alternative](#agentos-run-receipts). The optional [delivery form](#delivery-verification) replaces all text and evidence fields with identifiers. |
 | `project_memory_save` | Optional `spaceId`, required `input:{sourceId,projectId,projectName?,expectedDocumentId?,expectedRevision,confirmed:true,entry}`. Direct save outside the inbox. Omit the name after first creation. Requires `documents:read` and `documents:write`. Follow the [entry format and conflict rules](DOCUMENT_LIBRARY.md#project-memory). |
 | `navigation_get` | `spaceId`; complete local navigation dataset and revision |
 | `navigation_batch_edit` | Optional `spaceId`; `input` with `expectedRevision` and optional creation records, category/link patches, stable-ID moves or `deleteLinkIds` |
@@ -337,6 +337,59 @@ New credential creation/expiry timestamps and push receipt `receivedAt` values u
 
 Since 0.0.9, a PAT with only `navigation:write` can still edit and receives operational receipts rather than stored readable fields. Creating or updating a bookmark returns `id` and `updatedAt`, category writes return the ID, and batch edits return `updatedCount` and `revision`. Since 0.0.11, a successful deletion batch also echoes the confirmed submitted IDs as `deletedLinkIds`. To display stored fields, the client also needs `navigation:read`. For data sources, PATs with `sources:write` alone receive only `id` and `configRevision` on creation and update. Queuing a sync returns `queued:true` with that same receipt under `source`. The complete stored source requires `sources:read` and still excludes credential secrets.
 
+### Delivery verification
+
+Use this optional mode to verify a specific development handoff without uploading a transcript or writing a separate evidence document. A client submits identifiers. Home reads the external system through Gate and builds the statement itself. Home never discovers repositories from a chat or follows a URL in the proposal.
+
+**Set up one project.** Set `LINGSHU_MEMORY_DELIVERY_FILE` to an absolute path to a regular JSON file, at most 128 KiB. Use mode `0600` or `0400` and make it readable by the Home process. Keep it outside document roots, application assets and source control. Container installations can mount the file read-only. The example uses placeholders.
+
+```json
+{
+  "gateUrl": "https://gate.example.org/mcp",
+  "gateToken": "<independent Gate read credential>",
+  "sourceId": "<Home document source ID>",
+  "projectId": "orders",
+  "proposerTokenId": "<Home integration token ID>",
+  "branch": "release_candidate",
+  "repositories": {
+    "example-orders": {
+      "project": "OrderTeam",
+      "repositoryId": "git-orders",
+      "prRepositoryId": "wxp-orders"
+    }
+  }
+}
+```
+
+- The incoming Home credential identifies the authorized proposer. Use its ID in the file. Grant the assistant only `documents:read` and `documents:propose` for Home. Keep `documents:write` and `documents:attest` away from assistants.
+- For the outgoing connection, provision a separate Gate credential with only `mcp.tfs-mcp.tfs_get_branch`, `mcp.tfs-mcp.tfs_check_commit_work_items`, `mcp.admin-mcp.wxp_pr_status` and `mcp.admin-mcp.wxp_build_status`. Select individual read tools. Do not grant an entire server or forward the assistant's credential. Confirm the identity can read the selected upstream projects. Prefer HTTPS. Plain HTTP requires a loopback or private IP on an isolated network. Redirects are refused.
+- Bind the exact project and branch. Each repository key must match the module name in WXP. `project` and `repositoryId` are TFS identifiers. `prRepositoryId` is the identifier returned by WXP for that repository. Leave it out to disable PR verification for an unmapped repository.
+- Restart after changing the environment variable. Home rereads the file for each verification and checks the binding again before saving. Remove the setting and restart to disable this mode. Existing evidence searches and AgentOS run receipts work without it.
+
+**Propose one fact.** Send `input` with `sourceId`, `projectId`, `projectName`, a lowercase UUID `requestId` and `delivery`. The name and project key must follow the [project binding](DOCUMENT_LIBRARY.md#choose-a-project). Omit text, links, review dates and `runReceipt`. Use a new request ID for each distinct event. Reuse it only with the same input to recover the original receipt.
+
+```json
+{
+  "type": "git",
+  "repository": "example-orders",
+  "branch": "release_candidate",
+  "commitId": "0123456789abcdef0123456789abcdef01234567",
+  "workItemId": "412"
+}
+```
+
+All three forms use a 40-character lowercase Git commit ID. Send identifiers as strings.
+
+| Type | Other fields | Required evidence |
+| --- | --- | --- |
+| `git` | Optional `workItemId` | The named remote branch points at the exact commit at check time. A supplied work item must also be linked to that commit. |
+| `pr` | `prId` | The mapped PR reached a successful merge into the named target branch. The complete **source** commit matches and WXP confirms that change was merged. |
+| `build` | `versionId`, `batchId`, `outcome` (defaults to `success`, also accepts `failure`) | Full build history and details are complete, the batch is terminal and exactly one matching module and branch row has the expected commit and terminal result. Skipped and cancelled rows do not count as failures. |
+
+Preserve the original build history filters. Defaults are `iterationId="-1"`, `applicationIds=[]`, `sourcePage=1` and `sourcePageSize=30`. Version, batch, iteration and application IDs use 1–64 ASCII letters, digits, underscores or hyphens. Supply at most 100 distinct applications. Page numbers range from 1 to 10000 and page sizes from 1 to 120. A missing batch on that page cannot be verified. No new build runs.
+
+**Read the result.** A verified delivery has `status="accepted"`, `resolution="verified_run"` and `evidenceType="delivery"`. Check the entry in the same project before reporting success. `delivery_unconfirmed` means the supplied result could not be established. `delivery_unavailable` indicates a configuration or upstream problem. Neither authorizes a new entry. If the response was lost, check the original request before retrying. A completed result describes one past observation. Verify current state separately.
+
 ### AgentOS run receipts
 
 Starting in 0.4.0, only an Owner can select **Attest AgentOS runs (trusted service only)** for a dedicated space PAT. Use `permissionMode:"selected"` with exactly `documents:read`, `documents:propose` and `documents:attest`. Other accounts do not see that action. An external-source binding, extra actions or `all` cannot confer it. Keep this credential and its gateway connection private to the trusted service. Never share them with an AI client.
@@ -359,7 +412,7 @@ The service checks that a model has replied, chooses a directory with `canAttest
 }
 ```
 
-Use lowercase UUIDs, `codex` or `agy` as provider, a completion time in UTC with exactly three fractional digits and a trailing `Z`, and an integer project revision from 1 to 9,007,199,254,740,991. Future completion times are rejected. Home generates a factual entry from these fields. A `verified_run` outcome establishes only that the service reported a model reply. It does not validate the reply, task completion or test results. The same [replay and exception handling](DOCUMENT_LIBRARY.md#automatic-checks-and-exceptions) applies.
+Use lowercase UUIDs, `codex` or `agy` as provider, a completion time in UTC with exactly three fractional digits and a trailing `Z`, and an integer project revision from 1 to 9,007,199,254,740,991. Future completion times are rejected. Home generates a factual entry from these fields. In AgentOS receipt mode, a `verified_run` outcome establishes only that the service reported a model reply. It does not validate the reply, task completion or test results. The same [replay and exception handling](DOCUMENT_LIBRARY.md#automatic-checks-and-exceptions) applies.
 
 ### Optional workflow guidance and module state
 

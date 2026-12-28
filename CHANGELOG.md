@@ -4,6 +4,15 @@ Changes describe user-visible behavior, deployment, interfaces, and maintenance.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
+### Verify Git and WXP deliveries for project memory
+
+- A configured assistant can submit delivery identifiers through `project_memory_propose`. Home verifies the remote Git branch and optional work item link, a completed WXP merge or a module's final build result. It creates the statement from the checked fields. No separate source document is required.
+- The AI memory inbox distinguishes verified deliveries from AgentOS run receipts. A recorded result describes the observed event. Check the live systems for current branch state, deployment and business acceptance.
+- This feature is off by default. To enable it, set `LINGSHU_MEMORY_DELIVERY_FILE` to a private file containing the project binding, allowed repositories and a dedicated read-only Gate credential. Keep the file outside document roots. Refresh the existing proposal schema at the gateway. No extra assistant permissions, new tools or database migrations are required.
+- A failed upstream check creates no candidate. Replaying a completed request returns its receipt. The server rechecks authorization after external queries. To disable verification, unset the path and restart. Rolling back the application leaves existing entries in place.
+
 ## [0.5.0] - 2026-12-28
 
 ### Find and update project memory

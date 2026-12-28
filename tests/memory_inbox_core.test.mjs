@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { configureLanguage } from '../web/src/core/i18n.ts'
 import { accessibleLibrarySpace, changeMemoryScope, createPreviewGuard, matchesMemoryScope, memoryHref, readLibraryTarget, validMemoryScope } from '../web/src/core/library-navigation.ts'
-import { candidateDocument, candidateDraftEditor, candidateKind, candidateRecovery, checkedDetail, memoryListPath, memoryScopeOptions, resolutionHint, resolutionLabel, reviewBody, reviewStatus, sameSuggestion, sourceHint, suggestion, validReceipt } from '../web/src/library/memory-inbox.ts'
+import { candidateDocument, candidateDraftEditor, candidateKind, candidateRecovery, checkedDetail, memoryListPath, memoryScopeOptions, resolutionHint, resolutionLabel, reviewBody, reviewStatus, sameSuggestion, sourceHint, suggestion, validReceipt, verifiedRecord } from '../web/src/library/memory-inbox.ts'
 import { memoryProjectLabel, memorySaveBody, memoryValidation } from '../web/src/library/project-memory.ts'
 
 const spaceId = '1'.repeat(32), documentId = '2'.repeat(32), id = '3'.repeat(32), sourceId = '4'.repeat(32)
@@ -252,6 +252,22 @@ test('自动、人工、去重只在对应历史中筛选，开关详情保留�
     }
   }
   assert.equal(memoryListPath(spaceId, 'memory', 'accepted', '', 0, { resolution: 'manual' }).includes('resolution'), false)
+})
+
+test('确认箱按服务端核验类型区分交付与运行记录，来源文案不会改变旧回执', () => {
+  const run = { ...candidate, status: 'accepted', resolution: 'verified_run', source: 'Git delivery' }
+  const delivery = { ...run, evidenceType: 'delivery', source: 'AgentOS' }
+  for (const language of ['zh-CN', 'en']) {
+    configureLanguage(language)
+    try {
+      assert.equal(resolutionLabel(run), language === 'en' ? 'Auto-saved from run' : '运行核实 · 自动入库')
+      assert.equal(verifiedRecord(run).title, language === 'en' ? 'Run record' : '运行记录')
+      assert.equal(resolutionLabel(delivery), language === 'en' ? 'Auto-saved from delivery' : '交付核实 · 自动入库')
+      assert.equal(verifiedRecord(delivery).title, language === 'en' ? 'Delivery record' : '交付记录')
+      assert.equal(verifiedRecord({ ...delivery, resolution: 'manual' }), undefined)
+    } finally { configureLanguage('zh-CN') }
+  }
+  assert.equal('evidenceType' in suggestion(delivery), false)
 })
 
 test('自动入库区分文档与运行依据，自动去重区别人工忽略，待确认原因均有说明', () => {

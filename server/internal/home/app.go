@@ -69,6 +69,7 @@ type Request struct {
 	NetworkProxyUpdate  *networkProxyRuntime
 	LanguageUpdate      string
 	DocumentFileChanged bool
+	verifiedDelivery    string
 }
 
 type Response struct {
@@ -77,6 +78,7 @@ type Response struct {
 	Body             []byte
 	ContentType      string
 	AfterTransaction func() (*Response, error)
+	delivery         *deliveryCheck
 }
 
 type handlerFunc func(*Request) (*Response, error)
